@@ -2,21 +2,81 @@ name: Linux Packages
 
 on:
   push:
+    branches:
+      - main
     tags:
       - 'v*'
   workflow_dispatch:
     inputs:
       version:
-        description: 'Paketversion (ohne v, z. B. 1.20.0)'
+        description: 'Paketversion ohne v (leer = aus LuxoraView.Linux.csproj lesen)'
         required: false
-        default: '1.20.0'
+        default: ''
+      create_release:
+        description: 'Nach erfolgreichem Build automatisch Git-Tag pushen & GitHub Release anlegen'
+        type: boolean
+        required: false
+        default: true
 
 permissions:
   contents: read
 
 jobs:
+  prepare:
+    name: Version & Release prüfen
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      tag: ${{ steps.meta.outputs.tag }}
+      should_release: ${{ steps.meta.outputs.should_release }}
+      should_build: ${{ steps.meta.outputs.should_build }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Version bestimmen und Tag prüfen
+        id: meta
+        shell: bash
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            VER="${GITHUB_REF#refs/tags/v}"
+            SHOULD_RELEASE="true"
+            SHOULD_BUILD="true"
+          elif [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
+            VER="${{ github.event.inputs.version }}"
+            if [[ -z "$VER" ]]; then
+              VER="$(sed -n 's|.*<Version>\([^<]*\)</Version>.*|\1|p' src/LuxoraView.Linux/LuxoraView.Linux.csproj | head -n1)"
+            fi
+            SHOULD_RELEASE="${{ github.event.inputs.create_release }}"
+            SHOULD_BUILD="true"
+          else
+            # Push auf main: nur bauen & automatisch taggen/releasen, wenn die Version in der csproj neu ist
+            VER="$(sed -n 's|.*<Version>\([^<]*\)</Version>.*|\1|p' src/LuxoraView.Linux/LuxoraView.Linux.csproj | head -n1)"
+            if git rev-parse -q --verify "refs/tags/v${VER}" >/dev/null 2>&1; then
+              echo "Tag v${VER} existiert bereits – kein erneuter Release-Build bei main-Push."
+              SHOULD_RELEASE="false"
+              SHOULD_BUILD="false"
+            else
+              echo "Neue Version ${VER} erkannt (Tag v${VER} fehlt noch) – starte Build & automatisches Tag/Release."
+              SHOULD_RELEASE="true"
+              SHOULD_BUILD="true"
+            fi
+          fi
+
+          echo "version=${VER}" >> "$GITHUB_OUTPUT"
+          echo "tag=v${VER}" >> "$GITHUB_OUTPUT"
+          echo "should_release=${SHOULD_RELEASE}" >> "$GITHUB_OUTPUT"
+          echo "should_build=${SHOULD_BUILD}" >> "$GITHUB_OUTPUT"
+          echo "Ergebnis: version=${VER}, tag=v${VER}, should_build=${SHOULD_BUILD}, should_release=${SHOULD_RELEASE}"
+
   build-native:
     name: Native Packages (${{ matrix.arch }})
+    needs: prepare
+    if: needs.prepare.outputs.should_build == 'true'
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
@@ -32,16 +92,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-
-      - name: Version bestimmen
-        id: ver
-        shell: bash
-        run: |
-          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
-            echo "version=${GITHUB_REF#refs/tags/v}" >> "$GITHUB_OUTPUT"
-          else
-            echo "version=${{ github.event.inputs.version || '1.20.0' }}" >> "$GITHUB_OUTPUT"
-          fi
 
       - name: .NET 10 SDK einrichten
         uses: actions/setup-dotnet@v6
@@ -61,7 +111,7 @@ jobs:
           chmod +x packaging/build.sh
           ./packaging/build.sh \
             --arch "${{ matrix.arch }}" \
-            --version "${{ steps.ver.outputs.version }}" \
+            --version "${{ needs.prepare.outputs.version }}" \
             --tarball \
             --package
 
@@ -83,7 +133,8 @@ jobs:
 
   build-flatpak:
     name: Flatpak (${{ matrix.arch }})
-    needs: build-native
+    needs: [prepare, build-native]
+    if: needs.prepare.outputs.should_build == 'true'
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
@@ -122,7 +173,7 @@ jobs:
             packaging/flatpak/io.luxoraview.LuxoraView.yml
           flatpak build-bundle \
             packaging/out/flatpak-repo \
-            "packaging/out/packages/luxoraview-${{ matrix.flatpak_arch }}.flatpak" \
+            "packaging/out/packages/luxoraview-${{ needs.prepare.outputs.version }}-${{ matrix.flatpak_arch }}.flatpak" \
             io.luxoraview.LuxoraView
 
       - name: Flatpak hochladen
@@ -134,7 +185,8 @@ jobs:
 
   build-snap:
     name: Snap (${{ matrix.arch }})
-    needs: build-native
+    needs: [prepare, build-native]
+    if: needs.prepare.outputs.should_build == 'true'
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
@@ -155,10 +207,11 @@ jobs:
           name: stage-${{ matrix.arch }}
           path: packaging/out/stage-${{ matrix.arch }}
 
-      - name: snapcraft.yaml bereitstellen
+      - name: snapcraft.yaml mit aktueller Version bereitstellen
         run: |
           mkdir -p snap
-          cp packaging/snap/snapcraft.yaml snap/snapcraft.yaml
+          sed "s|^version: .*|version: '${{ needs.prepare.outputs.version }}'|" \
+            packaging/snap/snapcraft.yaml > snap/snapcraft.yaml
 
       - name: Snap bauen
         uses: snapcore/action-build@v1
@@ -172,16 +225,19 @@ jobs:
           retention-days: 30
 
   release:
-    name: GitHub Release veröffentlichen
-    needs: [build-native, build-flatpak, build-snap]
-    if: startsWith(github.ref, 'refs/tags/v')
+    name: Git-Tag pushen & GitHub Release veröffentlichen
+    needs: [prepare, build-native, build-flatpak, build-snap]
+    if: needs.prepare.outputs.should_release == 'true'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
 
     steps:
-      - name: Checkout
+      - name: Checkout (mit Tags)
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          fetch-tags: true
 
       - name: Alle Paket-Artefakte herunterladen
         uses: actions/download-artifact@v8
@@ -197,12 +253,26 @@ jobs:
           (cd release-assets && sha256sum * > SHA256SUMS.txt)
           ls -lh release-assets
 
+      - name: Git-Tag automatisch anlegen und pushen (falls noch nicht vorhanden)
+        run: |
+          TAG="${{ needs.prepare.outputs.tag }}"
+          VERSION="${{ needs.prepare.outputs.version }}"
+          if ! git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null 2>&1; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git tag -a "${TAG}" -m "LuxoraView ${VERSION} for Linux"
+            git push origin "${TAG}"
+            echo "Git-Tag ${TAG} erstellt und gepusht."
+          else
+            echo "Git-Tag ${TAG} existiert bereits."
+          fi
+
       - name: GitHub Release erstellen
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG="${GITHUB_REF_NAME}"
-          VERSION="${TAG#v}"
+          TAG="${{ needs.prepare.outputs.tag }}"
+          VERSION="${{ needs.prepare.outputs.version }}"
           cat <<EOF > release-notes.md
           # LuxoraView ${VERSION} für Linux
 

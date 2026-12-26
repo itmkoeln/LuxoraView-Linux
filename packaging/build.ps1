@@ -5,14 +5,16 @@
 .EXAMPLE
     .\packaging\build.ps1 -Arch x64
     .\packaging\build.ps1 -Arch all -NoRestore
+    .\packaging\build.ps1 -Arch x64 -Version 1.21.0 -PushTag
 #>
 [CmdletBinding()]
 param(
     [ValidateSet('x64', 'arm64', 'all')]
     [string]$Arch = 'x64',
-    [string]$Version = '1.20.0',
+    [string]$Version = '',
     [switch]$ReadyToRun,
-    [switch]$NoRestore
+    [switch]$NoRestore,
+    [switch]$PushTag
 )
 
 $ErrorActionPreference = 'Stop'
@@ -24,6 +26,11 @@ $AppCsproj   = Join-Path $RootDir 'src\LuxoraView.Linux\LuxoraView.Linux.csproj'
 $ThumbCsproj = Join-Path $RootDir 'src\LuxoraView.Thumbnailer\LuxoraView.Thumbnailer.csproj'
 $CommonDir   = Join-Path $RootDir 'packaging\common'
 $OutDir      = Join-Path $RootDir 'packaging\out'
+
+if ([string]::IsNullOrWhiteSpace($Version)) {
+    $m = [regex]::Match((Get-Content $AppCsproj -Raw), '<Version>([^<]+)</Version>')
+    $Version = if ($m.Success) { $m.Groups[1].Value.Trim() } else { '1.20.0' }
+}
 
 function Build-Arch([string]$TargetArch) {
     $rid       = "linux-$TargetArch"
@@ -109,3 +116,54 @@ function Build-Arch([string]$TargetArch) {
 
 $targets = if ($Arch -eq 'all') { @('x64', 'arm64') } else { @($Arch) }
 foreach ($t in $targets) { Build-Arch $t }
+
+if ($PushTag) {
+    $git = (Get-Command git -ErrorAction SilentlyContinue)?.Source
+    if (-not $git -and (Test-Path 'C:\Program Files\Git\cmd\git.exe')) { $git = 'C:\Program Files\Git\cmd\git.exe' }
+    if (-not $git) { throw 'git wurde nicht gefunden.' }
+
+    $tag = "v$Version"
+    Write-Host "=== Aktualisiere Version auf $Version, erstelle Tag $tag und pushe ===" -ForegroundColor Cyan
+
+    # Version in csproj, snapcraft.yaml und PKGBUILD synchronisieren
+    $csprojContent = Get-Content $AppCsproj -Raw
+    $newCsproj = [regex]::Replace($csprojContent, '<Version>[^<]+</Version>', "<Version>$Version</Version>")
+    if ($newCsproj -ne $csprojContent) { Set-Content $AppCsproj $newCsproj -NoNewline -Encoding utf8 }
+
+    $snapFile = Join-Path $RootDir 'packaging\snap\snapcraft.yaml'
+    if (Test-Path $snapFile) {
+        $snapContent = Get-Content $snapFile -Raw
+        $newSnap = [regex]::Replace($snapContent, "(?m)^version:\s*'[^']+'", "version: '$Version'")
+        if ($newSnap -ne $snapContent) { Set-Content $snapFile $newSnap -NoNewline -Encoding utf8 }
+    }
+
+    foreach ($pkg in @('packaging\arch\PKGBUILD', 'packaging\arch\PKGBUILD-bin')) {
+        $f = Join-Path $RootDir $pkg
+        if (Test-Path $f) {
+            $c = Get-Content $f -Raw
+            $nc = [regex]::Replace($c, '(?m)^pkgver=.*$', "pkgver=$Version")
+            if ($nc -ne $c) { Set-Content $f $nc -NoNewline -Encoding utf8 }
+        }
+    }
+
+    Push-Location $RootDir
+    try {
+        $status = & $git status --porcelain
+        if ($status) {
+            & $git add -A
+            & $git commit -m "Release $tag"
+            if ($LASTEXITCODE -ne 0) { throw "git commit fehlgeschlagen" }
+        }
+        $tagExists = & $git tag -l $tag
+        if (-not $tagExists) {
+            & $git tag -a $tag -m "LuxoraView $Version for Linux"
+            if ($LASTEXITCODE -ne 0) { throw "git tag fehlgeschlagen" }
+        } else {
+            Write-Host "  -> Tag $tag existiert bereits lokal." -ForegroundColor Yellow
+        }
+        & $git push origin HEAD $tag
+        if ($LASTEXITCODE -ne 0) { throw "git push fehlgeschlagen" }
+        Write-Host "  -> Branch und Tag $tag erfolgreich zu origin gepusht!" -ForegroundColor Green
+    }
+    finally { Pop-Location }
+}

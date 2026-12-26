@@ -1,16 +1,19 @@
 #!/usr/bin/env bash
 # LuxoraView – Linux Build- und FHS-Staging-Skript (für Linux und CI)
 # Verwendung:
-#   ./packaging/build.sh [--arch x64|arm64|all] [--version 1.20.0] [--r2r] [--no-restore] [--tarball] [--package]
+#   ./packaging/build.sh [--arch x64|arm64|all] [--version 1.20.0] [--r2r] [--no-restore] [--tarball] [--package] [--push-tag]
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-VERSION="${VERSION:-1.20.0}"
+APP_CSPROJ="$ROOT_DIR/src/LuxoraView.Linux/LuxoraView.Linux.csproj"
+DEFAULT_VERSION="$(sed -n 's|.*<Version>\([^<]*\)</Version>.*|\1|p' "$APP_CSPROJ" | head -n1)"
+VERSION="${VERSION:-${DEFAULT_VERSION:-1.20.0}}"
 ARCH_ARG="x64"
 READY_TO_RUN="false"
 NO_RESTORE="false"
 MAKE_TARBALL="false"
 MAKE_PACKAGES="false"
+PUSH_TAG="false"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -20,8 +23,9 @@ while [[ $# -gt 0 ]]; do
     --no-restore)  NO_RESTORE="true"; shift ;;
     --tarball)     MAKE_TARBALL="true"; shift ;;
     --package)     MAKE_PACKAGES="true"; shift ;;
+    --push-tag)    PUSH_TAG="true"; shift ;;
     -h|--help)
-      echo "Verwendung: $0 [--arch x64|arm64|all] [--version 1.20.0] [--r2r] [--no-restore] [--tarball] [--package]"
+      echo "Verwendung: $0 [--arch x64|arm64|all] [--version 1.20.0] [--r2r] [--no-restore] [--tarball] [--package] [--push-tag]"
       exit 0
       ;;
     *)
@@ -180,5 +184,30 @@ case "$ARCH_ARG" in
   all)   build_arch x64; build_arch arm64 ;;
   *) echo "Ungültige Architektur: $ARCH_ARG (erwartet: x64, arm64, all)" >&2; exit 2 ;;
 esac
+
+if [[ "$PUSH_TAG" == "true" ]]; then
+  TAG="v${VERSION}"
+  echo "=== Synchronisiere Version ${VERSION}, erstelle Tag ${TAG} und pushe ==="
+  sed -i "s|<Version>[^<]*</Version>|<Version>${VERSION}</Version>|" "$APP_CSPROJ"
+  [[ -f "$ROOT_DIR/packaging/snap/snapcraft.yaml" ]] && \
+    sed -i "s|^version: .*|version: '${VERSION}'|" "$ROOT_DIR/packaging/snap/snapcraft.yaml"
+  for f in "$ROOT_DIR/packaging/arch/PKGBUILD" "$ROOT_DIR/packaging/arch/PKGBUILD-bin"; do
+    [[ -f "$f" ]] && sed -i "s|^pkgver=.*|pkgver=${VERSION}|" "$f"
+  done
+
+  (
+    cd "$ROOT_DIR"
+    if [[ -n "$(git status --porcelain)" ]]; then
+      git add -A
+      git commit -m "Release ${TAG}"
+    fi
+    if ! git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null 2>&1; then
+      git tag -a "${TAG}" -m "LuxoraView ${VERSION} for Linux"
+    else
+      echo "  -> Tag ${TAG} existiert bereits lokal."
+    fi
+    git push origin HEAD "${TAG}"
+  )
+fi
 
 echo "=== Fertig ==="
