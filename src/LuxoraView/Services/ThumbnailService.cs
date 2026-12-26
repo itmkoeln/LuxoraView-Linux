@@ -33,14 +33,28 @@ public static class ThumbnailService
             BitmapSource? bmp = await Task.Run(() => FromShell(path, size), ct).ConfigureAwait(false);
             if (bmp == null)
             {
-                try
+                bmp = await Task.Run(() => ThumbCache.TryGet(path, size), ct).ConfigureAwait(false);
+                if (bmp == null)
                 {
-                    var loaded = await ImageLoader.LoadAsync(path, ct).ConfigureAwait(false);
-                    if (loaded.First != null) bmp = ImageOps.Downscale(loaded.First, size * 2);
-                    else if (loaded.IsVideo) bmp = null;
+                    try
+                    {
+                        // RAW: die eingebettete Kamera-Vorschau reicht für Miniaturen und ist viel schneller als das volle Entwickeln
+                        if (FormatCatalog.Get(path)?.Kind == FormatKind.Raw)
+                        {
+                            var quick = new LoadedImage { Path = path };
+                            if (await Task.Run(() => EmbeddedPreview.TryRaw(path, quick), ct).ConfigureAwait(false) && quick.First != null)
+                                bmp = ImageOps.Downscale(quick.First, size * 2);
+                        }
+                        if (bmp == null)
+                        {
+                            var loaded = await ImageLoader.LoadAsync(path, ct).ConfigureAwait(false);
+                            if (loaded.First != null) bmp = ImageOps.Downscale(loaded.First, size * 2);
+                        }
+                        if (bmp != null) ThumbCache.Put(path, size, bmp);
+                    }
+                    catch (OperationCanceledException) { throw; }
+                    catch { bmp = null; }
                 }
-                catch (OperationCanceledException) { throw; }
-                catch { bmp = null; }
             }
             if (bmp != null)
             {

@@ -56,7 +56,7 @@ public static class MailService
 
             var name = Path.GetFileName(file);
             var emlPath = Path.Combine(dir, SafeName(Path.GetFileNameWithoutExtension(file)) + "_" + DateTime.Now.ToString("HHmmss") + ".eml");
-            File.WriteAllBytes(emlPath, BuildEml(file, name));
+            WriteEml(emlPath, file, name);
 
             Process.Start(new ProcessStartInfo(emlPath) { UseShellExecute = true });
             return true;
@@ -68,34 +68,47 @@ public static class MailService
         }
     }
 
-    private static byte[] BuildEml(string file, string name)
+    /// <summary>Schreibt den Entwurf als Strom (Base64 in 57-Byte-Blöcken = 76 Zeichen je Zeile), damit auch große Dateien wenig Speicher brauchen.</summary>
+    private static void WriteEml(string emlPath, string file, string name)
     {
         var boundary = "----=_LuxoraView_" + Guid.NewGuid().ToString("N");
         var ct = ContentType(Path.GetExtension(file));
         var asciiName = ToAscii(name);
         var encodedName = Uri.EscapeDataString(name);
 
-        var sb = new StringBuilder();
-        sb.Append("X-Unsent: 1\r\n");
-        sb.Append("Subject: =?UTF-8?B?").Append(Convert.ToBase64String(Encoding.UTF8.GetBytes(name))).Append("?=\r\n");
-        sb.Append("MIME-Version: 1.0\r\n");
-        sb.Append("Content-Type: multipart/mixed; boundary=\"").Append(boundary).Append("\"\r\n\r\n");
+        var head = new StringBuilder();
+        head.Append("X-Unsent: 1\r\n");
+        head.Append("Subject: =?UTF-8?B?").Append(Convert.ToBase64String(Encoding.UTF8.GetBytes(name))).Append("?=\r\n");
+        head.Append("MIME-Version: 1.0\r\n");
+        head.Append("Content-Type: multipart/mixed; boundary=\"").Append(boundary).Append("\"\r\n\r\n");
 
-        sb.Append("--").Append(boundary).Append("\r\n");
-        sb.Append("Content-Type: text/plain; charset=\"utf-8\"\r\n");
-        sb.Append("Content-Transfer-Encoding: 7bit\r\n\r\n\r\n");
+        head.Append("--").Append(boundary).Append("\r\n");
+        head.Append("Content-Type: text/plain; charset=\"utf-8\"\r\n");
+        head.Append("Content-Transfer-Encoding: 7bit\r\n\r\n\r\n");
 
-        sb.Append("--").Append(boundary).Append("\r\n");
-        sb.Append("Content-Type: ").Append(ct).Append("; name=\"").Append(asciiName).Append("\"\r\n");
-        sb.Append("Content-Transfer-Encoding: base64\r\n");
-        sb.Append("Content-Disposition: attachment; filename=\"").Append(asciiName).Append("\"; filename*=UTF-8''").Append(encodedName).Append("\r\n\r\n");
+        head.Append("--").Append(boundary).Append("\r\n");
+        head.Append("Content-Type: ").Append(ct).Append("; name=\"").Append(asciiName).Append("\"\r\n");
+        head.Append("Content-Transfer-Encoding: base64\r\n");
+        head.Append("Content-Disposition: attachment; filename=\"").Append(asciiName).Append("\"; filename*=UTF-8''").Append(encodedName).Append("\r\n\r\n");
 
-        var b64 = Convert.ToBase64String(File.ReadAllBytes(file));
-        for (int i = 0; i < b64.Length; i += 76)
-            sb.Append(b64, i, Math.Min(76, b64.Length - i)).Append("\r\n");
+        using var output = new FileStream(emlPath, FileMode.Create, FileAccess.Write, FileShare.None, 1 << 16);
+        void Write(string text) { var b = Encoding.ASCII.GetBytes(text); output.Write(b, 0, b.Length); }
+        Write(head.ToString());
 
-        sb.Append("\r\n--").Append(boundary).Append("--\r\n");
-        return Encoding.ASCII.GetBytes(sb.ToString());
+        using (var input = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1 << 16))
+        {
+            var buf = new byte[57 * 1024];
+            while (true)
+            {
+                int filled = 0, n;
+                while (filled < buf.Length && (n = input.Read(buf, filled, buf.Length - filled)) > 0) filled += n;
+                if (filled == 0) break;
+                for (int i = 0; i < filled; i += 57)
+                    Write(Convert.ToBase64String(buf, i, Math.Min(57, filled - i)) + "\r\n");
+                if (filled < buf.Length) break;
+            }
+        }
+        Write("\r\n--" + boundary + "--\r\n");
     }
 
     private static string ContentType(string ext) => ext.ToLowerInvariant() switch

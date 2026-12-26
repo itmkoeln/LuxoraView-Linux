@@ -156,14 +156,14 @@ public static class RotationSaver
         var exe = PlatformPaths.Which("jpegtran");
         if (exe == null) return false;
 
-        var tmp = path + ".lv_tmp.jpg";
+        var tmp = path + ".lvtmp";
         try
         {
             var args = new[] { "-rotate", rotationCw.ToString(), "-copy", "all", "-perfect", "-outfile", tmp, path };
             var (code, _, _) = await Proc.RunAsync(exe, args, timeoutMs: 30_000).ConfigureAwait(false);
             if (code == 0 && File.Exists(tmp) && new FileInfo(tmp).Length > 0)
             {
-                File.Move(tmp, path, overwrite: true);
+                FileSwap.Replace(tmp, path);
                 return true;
             }
         }
@@ -207,16 +207,29 @@ public static class RotationSaver
     // ---------------------------------------------------------------- ImageMagick
     private static void MagickRotate(string path, int rotationCw)
     {
-        var tmp = path + ".lv_tmp" + Path.GetExtension(path);
+        var tmp = path + ".lvtmp";     // Endung ist kein Bildformat: eine liegengebliebene Temp-Datei erscheint nicht im Ordner
         try
         {
-            using (var img = new IM.MagickImage(path))
+            var settings = MagickSafety.Settings(path);
+            var ext = FormatCatalog.NormalizeExt(Path.GetExtension(path));
+            if (ext is "tif" or "tiff")
             {
+                // mehrseitige TIFFs: alle Seiten drehen, nicht nur die erste
+                using var coll = new IM.MagickImageCollection(path, settings);
+                if (coll.Count == 0) throw new InvalidDataException(Loc.T("Keine Bilddaten."));
+                var fmt = coll[0].Format;
+                foreach (var img in coll) { img.AutoOrient(); img.Rotate(rotationCw); }
+                coll.Write(tmp, fmt);
+            }
+            else
+            {
+                using var img = new IM.MagickImage(path, settings);
+                var fmt = img.Format;
                 img.AutoOrient();               // vorhandene EXIF-Drehung einrechnen, Tag zurücksetzen
                 img.Rotate(rotationCw);         // positive Werte = im Uhrzeigersinn
-                img.Write(tmp);
+                img.Write(tmp, fmt);
             }
-            File.Move(tmp, path, overwrite: true);
+            FileSwap.Replace(tmp, path);
         }
         finally
         {

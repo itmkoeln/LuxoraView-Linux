@@ -116,6 +116,8 @@ internal static class ApngDecoder
 
             if (frames.Count < 2) return false;
 
+            // Jedes Einzelbild wird als volle Leinwand gespeichert: Gesamtgröße wie bei den anderen animierten Formaten begrenzen
+            int maxFrames = (int)Math.Clamp(ImageLoader.MaxAnimatedPixels / Math.Max(1L, (long)canvasW * canvasH), 2, 2000);
             var canvas = new byte[canvasW * canvasH * 4];   // BGRA, gerade (non-premultiplied)
             int stride = canvasW * 4;
             byte[]? backup = null;
@@ -150,7 +152,7 @@ internal static class ApngDecoder
                 result.Delays.Add(TimeSpan.FromSeconds(sec));
 
                 prev = f;
-                if (++totalFrames > 2000) break;
+                if (++totalFrames >= maxFrames) break;
             }
 
             result.LoopCount = plays;

@@ -68,6 +68,8 @@ public partial class App : Application
             SettingsStore.Load();
             Loc.Init(SettingsStore.Current.UiLanguage);
             EditorLocator.EnsureLookup();
+            _ = Task.Run(ThumbCache.Trim);
+            MagickSafety.Initialize();
             try { IM.OpenCL.IsEnabled = SettingsStore.Current.UseOpenCl; } catch { }
 
             TransferService.ConfirmNewHostKey = (host, keyType, fp) =>

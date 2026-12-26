@@ -1,0 +1,47 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="LuxoraView.Dialogs.SlideshowSetupWindow"
+        Classes="dialog"
+        WindowStartupLocation="CenterOwner"
+        Title="Diashow"
+        Width="520" Height="580"
+        CanResize="False">
+    <Grid RowDefinitions="*,Auto" Margin="22">
+        <StackPanel Grid.Row="0" Spacing="4">
+            <TextBlock Text="Diashow einrichten" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,8"/>
+
+            <DockPanel Margin="0,2">
+                <TextBlock Text="Bildschirm" Width="170" VerticalAlignment="Center"/>
+                <ComboBox x:Name="CmbMonitor" HorizontalAlignment="Stretch"/>
+            </DockPanel>
+
+            <DockPanel Margin="0,2">
+                <TextBlock Text="Sekunden pro Bild" Width="170" VerticalAlignment="Center"/>
+                <TextBox x:Name="TxtSeconds" Width="100" HorizontalAlignment="Left"/>
+            </DockPanel>
+
+            <DockPanel Margin="0,2">
+                <TextBlock Text="Übergang" Width="170" VerticalAlignment="Center"/>
+                <ComboBox x:Name="CmbTransition" HorizontalAlignment="Stretch"/>
+            </DockPanel>
+
+            <CheckBox x:Name="ChkShuffle" Content="Zufällige Reihenfolge"/>
+            <CheckBox x:Name="ChkLoop" Content="Am Ende von vorn beginnen"/>
+
+            <TextBlock Text="Einblenden" FontSize="14" FontWeight="SemiBold" Margin="0,14,0,4"/>
+            <CheckBox x:Name="ChkName" Content="Dateiname"/>
+            <CheckBox x:Name="ChkDate" Content="Aufnahmedatum"/>
+            <CheckBox x:Name="ChkCamera" Content="Kamera und Belichtung"/>
+            <CheckBox x:Name="ChkCounter" Content="Zähler (Bild 12 von 340)"/>
+
+            <CheckBox x:Name="ChkNoAsk" Content="Nächstes Mal ohne diesen Dialog starten" Margin="0,14,0,0"/>
+            <TextBlock Text="Der Dialog lässt sich mit Umschalt+F5 oder in den Einstellungen wieder öffnen. Videos und animierte Dateien laufen bis zum Ende."
+                       Foreground="{StaticResource TextDimBrush}" FontSize="11" TextWrapping="Wrap" Margin="0,2,0,0"/>
+        </StackPanel>
+
+        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,14,0,0">
+            <Button Content="Abbrechen" IsCancel="True" Click="OnCancel"/>
+            <Button Content="Start" IsDefault="True" Classes="accent" Click="OnStart"/>
+        </StackPanel>
+    </Grid>
+</Window>

@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
+using Avalonia.Platform;
 using LuxoraView.Services;
 using LuxoraView.Views;
 
@@ -14,6 +15,7 @@ public partial class MainWindow : Window
     private FullscreenWindow? _fs;
     private PixelPoint? _normalPos;
     private Size? _normalSize;
+    private Screen? _lastScreen;
 
     public ViewerView Viewer { get; } = new();
 
@@ -38,7 +40,11 @@ public partial class MainWindow : Window
 
         AddHandler(KeyDownEvent, (_, e) => { if (Viewer.HandleKey(e)) e.Handled = true; }, RoutingStrategies.Tunnel);
 
-        PositionChanged += (_, _) => TrackNormalBounds();
+        PositionChanged += (_, _) =>
+        {
+            TrackNormalBounds();
+            CheckMonitorChanged();
+        };
         PropertyChanged += (_, e) =>
         {
             if (e.Property == ClientSizeProperty || e.Property == WindowStateProperty)
@@ -47,8 +53,11 @@ public partial class MainWindow : Window
 
         Opened += async (_, _) =>
         {
+            _lastScreen = MonitorHelper.CurrentScreen(this);
             Viewer.Focus();
             if (_startPath != null) await Viewer.OpenPathAsync(_startPath);
+            Viewer.RestoreInfoPanel();
+            _ = Viewer.MaybeShowTourAsync();
         };
         Closing += OnClosing;
     }
@@ -68,6 +77,14 @@ public partial class MainWindow : Window
         _normalPos = Position;
         if (ClientSize.Width >= MinWidth && ClientSize.Height >= MinHeight)
             _normalSize = ClientSize;
+    }
+
+    private void CheckMonitorChanged()
+    {
+        var cur = MonitorHelper.CurrentScreen(this);
+        if (cur == null || Equals(cur.DisplayName, _lastScreen?.DisplayName) && cur.Bounds == _lastScreen?.Bounds) return;
+        _lastScreen = cur;
+        _ = Viewer.OnMonitorChangedAsync();
     }
 
     /// <summary>Von einer weiteren gestarteten Instanz weitergereichte Datei öffnen und das Fenster nach vorn holen.</summary>

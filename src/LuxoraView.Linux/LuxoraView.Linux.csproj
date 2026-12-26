@@ -11,7 +11,7 @@
     <AssemblyName>luxoraview</AssemblyName>
     <RootNamespace>LuxoraView</RootNamespace>
     <Product>LuxoraView</Product>
-    <Version>1.20.0</Version>
+    <Version>1.33.0</Version>
     <ApplicationIcon>Assets\luxoraview.ico</ApplicationIcon>
     <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
     <InvariantGlobalization>false</InvariantGlobalization>
@@ -45,6 +45,10 @@
     <Compile Include="..\LuxoraView\Services\HeifSequence.cs" Link="Shared\HeifSequence.cs" />
     <Compile Include="..\LuxoraView\Services\MetadataStripper.cs" Link="Shared\MetadataStripper.cs" />
     <Compile Include="..\LuxoraView\Services\TransferService.cs" Link="Shared\TransferService.cs" />
+    <Compile Include="..\LuxoraView\Services\FileSwap.cs" Link="Shared\FileSwap.cs" />
+    <Compile Include="..\LuxoraView\Services\MagickSafety.cs" Link="Shared\MagickSafety.cs" />
+    <Compile Include="..\LuxoraView\Services\CullService.cs" Link="Shared\CullService.cs" />
+    <Compile Include="..\LuxoraView\Services\HelpContent.cs" Link="Shared\HelpContent.cs" />
   </ItemGroup>
 
 </Project>

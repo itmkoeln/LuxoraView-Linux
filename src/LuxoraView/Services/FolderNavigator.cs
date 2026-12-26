@@ -26,6 +26,69 @@ public sealed class FolderNavigator : IDisposable
         StartWatcher();
     }
 
+    private int _openGen;
+
+    /// <summary>
+    /// Öffnet die Datei sofort (Liste = nur diese Datei) und baut die Ordnerliste im Hintergrund auf; danach kommt <see cref="ListChanged"/>.
+    /// So erscheint das erste Bild auch in Ordnern mit tausenden Dateien ohne Wartezeit.
+    /// </summary>
+    public async Task OpenAsync(string filePath)
+    {
+        filePath = Path.GetFullPath(filePath);
+        int gen = ++_openGen;
+        Directory = Path.GetDirectoryName(filePath);
+        Files = new List<string> { filePath };
+        Index = 0;
+        UsedExplorerOrder = false;
+        StartWatcher();
+
+        var dir = Directory;
+        var s = SettingsStore.Current;
+        var mode = s.SortMode; var desc = s.SortDescending;
+        List<string> list;
+        try { list = await Task.Run(() => BuildList(dir!, filePath, mode, desc)); }
+        catch { return; }
+        if (gen != _openGen || !string.Equals(Directory, dir, StringComparison.OrdinalIgnoreCase)) return;
+
+        // Explorer-Reihenfolge braucht den UI-Thread (COM)
+        if (mode == SortMode.Explorer && dir != null) ApplyExplorerOrder(dir, list, out _, ref desc);
+        Files = list;
+        Index = Math.Max(0, list.FindIndex(f => string.Equals(f, filePath, StringComparison.OrdinalIgnoreCase)));
+        ListChanged?.Invoke();
+    }
+
+    /// <summary>Dateien des Ordners, sortiert (im Explorer-Modus zunächst natürlich; die Explorer-Reihenfolge folgt auf dem UI-Thread).</summary>
+    private static List<string> BuildList(string dir, string keep, SortMode mode, bool desc)
+    {
+        List<string> files;
+        try { files = System.IO.Directory.EnumerateFiles(dir).Where(FormatCatalog.IsSupported).ToList(); }
+        catch { files = new List<string>(); }
+        if (!files.Contains(keep, StringComparer.OrdinalIgnoreCase) && File.Exists(keep)) files.Add(keep);
+
+        if (mode == SortMode.Explorer)
+        {
+            files.Sort(Native.StrCmpLogicalW);
+            if (desc) files.Reverse();
+            return files;
+        }
+        return Sort(files, mode, desc);
+    }
+
+    private bool ApplyExplorerOrder(string dir, List<string> files, out bool used, ref bool desc)
+    {
+        used = false;
+        var ex = ExplorerOrder.TryGetOrder(dir);
+        if (ex == null) return false;
+        var set = new HashSet<string>(files, StringComparer.OrdinalIgnoreCase);
+        var ordered = ex.Where(set.Contains).ToList();
+        var rest = files.Except(ordered, StringComparer.OrdinalIgnoreCase).OrderBy(f => f, Comparer<string>.Create(Native.StrCmpLogicalW));
+        ordered.AddRange(rest);
+        files.Clear();
+        files.AddRange(ordered);
+        UsedExplorerOrder = used = true;
+        return true;
+    }
+
     public void SetSort(SortMode mode, bool descending)
     {
         var cur = Current;
@@ -124,6 +187,26 @@ public sealed class FolderNavigator : IDisposable
         else if (wrap) Index = Files.Count - 1;
         else return null;
         return Current;
+    }
+
+    /// <summary>
+    /// Nimmt die verschobenen Dateien (die aktuelle und ggf. ihr RAW/JPG-Partner) aus der Liste und stellt auf die nächste Datei.
+    /// Am Ende der Liste bleibt die letzte stehen.
+    /// </summary>
+    public string? RemoveFiles(ISet<string> moved)
+    {
+        if (Index < 0 || Index >= Files.Count) return Current;
+        int before = 0;
+        for (int i = 0; i < Index; i++) if (moved.Contains(Files[i])) before++;
+        Files.RemoveAll(moved.Contains);
+        Index = Math.Min(Index - before, Files.Count - 1);
+        return Current;
+    }
+
+    public void Reinsert(string path)
+    {
+        if (Directory == null) return;
+        Rebuild(path);
     }
 
     public string? First() { if (Files.Count == 0) return null; Index = 0; return Current; }

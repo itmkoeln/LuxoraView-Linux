@@ -25,6 +25,8 @@ public sealed class LoadedImage
     public string? Note { get; set; }
     public bool IsPreviewOnly { get; set; }
     public bool BrowserRecommended { get; set; }
+    /// <summary>Pixel sind linear (nicht sRGB-kodiert), z. B. RAW für die HDR-Anzeige.</summary>
+    public bool IsLinear { get; set; }
 
     public bool IsVideo => VideoUri != null;
     public bool IsAnimated => Frames.Count > 1 || IsVideo;

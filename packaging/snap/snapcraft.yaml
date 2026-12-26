@@ -8,7 +8,7 @@
 
 name: luxoraview
 base: core24
-version: '1.20.0'
+version: '1.33.0'
 summary: Schneller, moderner Fotoviewer (JPG, PNG, GIF, WebP, AVIF, RAW, PSD, Affinity)
 description: |
   LuxoraView ist ein schneller, moderner Fotoviewer im Stil von Picasa 3.9 –

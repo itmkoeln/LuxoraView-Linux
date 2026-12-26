@@ -25,6 +25,20 @@ public sealed class FilmItem : INotifyPropertyChanged
     public string Ext => System.IO.Path.GetExtension(Path).TrimStart('.').ToUpperInvariant();
     public Visibility ExtVisibility => Ext is "JPG" or "JPEG" or "PNG" or "BMP" ? Visibility.Collapsed : Visibility.Visible;
     public bool ThumbRequested { get; set; }
+    private bool _marked;
+    /// <summary>Für den Vergleich markiert (Strg+Klick auf die Miniatur).</summary>
+    public bool IsMarked
+    {
+        get => _marked;
+        set
+        {
+            if (_marked == value) return;
+            _marked = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsMarked)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(MarkVisibility)));
+        }
+    }
+    public Visibility MarkVisibility => _marked ? Visibility.Visible : Visibility.Collapsed;
     public BitmapSource? Thumb
     {
         get => _thumb;
@@ -40,8 +54,8 @@ public partial class ViewerView : UserControl
     private readonly ObservableCollection<FilmItem> _items = new();
     private readonly Dictionary<string, PreloadEntry> _preload = new(StringComparer.OrdinalIgnoreCase);
     private readonly DispatcherTimer _animTimer = new();
-    private readonly DispatcherTimer _slideTimer = new();
     private readonly DispatcherTimer _fadeTimer = new();
+    private readonly DispatcherTimer _thumbTrim = new() { Interval = TimeSpan.FromMilliseconds(700) };
     private readonly SemaphoreSlim _decodeGate = new(2);
 
     private LoadedImage? _current;
@@ -62,7 +76,8 @@ public partial class ViewerView : UserControl
     }
 
     public bool IsFullscreenMode { get; private set; }
-    public bool IsSlideshowRunning => _slideTimer.IsEnabled;
+    private Dialogs.SlideshowWindow? _slideWin;
+    public bool IsSlideshowRunning => _slideWin != null;
     public string? CurrentPath => _nav.Current;
     public FolderNavigator Navigator => _nav;
     public ImageCanvas ImageSurface => Surface;
@@ -86,17 +101,20 @@ public partial class ViewerView : UserControl
         Surface.DoubleClickedContent += () => ShowChrome();
 
         _animTimer.Tick += OnAnimTick;
-        _slideTimer.Tick += async (_, _) => await SlideshowStepAsync();
         _fadeTimer.Tick += OnFadeTick;
 
         PreviewMouseMove += OnPreviewMouseMove;
         PreviewMouseDown += (_, _) => ShowChrome();
+        PreviewMouseDown += OnViewerMouseDown;
+        Surface.MouseRightButtonUp += OnSurfaceRightClick;
         MouseLeave += (_, _) => { if (IsFullscreenMode) RestartFadeTimer(); };
 
         Drop += OnDrop;
         DragOver += (_, e) => { e.Effects = e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None; e.Handled = true; };
 
         _nav.ListChanged += OnFolderListChanged;
+        _thumbTrim.Tick += (_, _) => { _thumbTrim.Stop(); ReleaseFarThumbnails(); };
+        Filmstrip.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler((_, _) => { _thumbTrim.Stop(); _thumbTrim.Start(); }));
         Loaded += (_, _) =>
         {
             RefreshEditorButton();
@@ -119,9 +137,12 @@ public partial class ViewerView : UserControl
             if (!File.Exists(path)) { ShowToast(Loc.T("Datei nicht gefunden: ") + path); return; }
 
             StopSlideshow();
-            _nav.Open(path);
-            RebuildFilmstrip();
+            // Erst das gewünschte Bild zeigen, die Ordnerliste (Sortierung, Vorschauleiste) folgt im Hintergrund
+            var listTask = _nav.OpenAsync(path);
+            _items.Clear();
             await ShowCurrentAsync();
+            await listTask;
+            _ = PreloadNeighborsAsync();
         }
         catch (Exception ex)
         {
@@ -139,9 +160,17 @@ public partial class ViewerView : UserControl
         _suppressSel = false;
     }
 
+    private bool FilmstripMatchesList()
+    {
+        if (_items.Count != _nav.Files.Count) return false;
+        for (int i = 0; i < _items.Count; i++)
+            if (!string.Equals(_items[i].Path, _nav.Files[i], StringComparison.OrdinalIgnoreCase)) return false;
+        return true;
+    }
+
     private async void OnFolderListChanged()
     {
-        RebuildFilmstrip();
+        if (!FilmstripMatchesList()) RebuildFilmstrip();
         if (_nav.Current != null && !string.Equals(_nav.Current, _current?.Path, StringComparison.OrdinalIgnoreCase))
             await ShowCurrentAsync();
         else
@@ -197,8 +226,8 @@ public partial class ViewerView : UserControl
         try
         {
             var loadTask = GetLoadTask(path);
-            // Animationen: erstes Einzelbild sofort zeigen, solange die komplette Animation noch lädt
-            if (!loadTask.IsCompleted && FormatCatalog.Get(path)?.CanBeAnimated == true)
+            // Animationen: erstes Einzelbild sofort zeigen, solange die komplette Animation noch lädt; RAW: eingebettete Kamera-Vorschau
+            if (!loadTask.IsCompleted && (FormatCatalog.Get(path)?.CanBeAnimated == true || FormatCatalog.Get(path)?.Kind == FormatKind.Raw))
             {
                 var quickTask = Task.Run(() => ImageLoader.TryQuickFirstFrame(path));
                 await Task.WhenAny(loadTask, quickTask);
@@ -247,12 +276,20 @@ public partial class ViewerView : UserControl
             Surface.AllowUpscaleToFit = IsFullscreenMode || SettingsStore.Current.UpscaleInWindow;
             _hiResCts?.Cancel();
             _hiResSide = _hiResBase = Math.Max(loaded.First.PixelWidth, loaded.First.PixelHeight);
-            Surface.SetImage(loaded.First, resetView: true);
+            var shown = loaded.First;
+            if (loaded.Frames.Count == 1 && !loaded.IsPreviewOnly && SettingsStore.Current.ColorManage)
+            {
+                var hwnd = OwnerWindow is { } ow ? new System.Windows.Interop.WindowInteropHelper(ow).Handle : IntPtr.Zero;
+                shown = await ColorManagement.ForDisplayAsync(loaded.Path, shown, hwnd);
+                if (version != _version) return;
+            }
+            Surface.SetImage(shown, resetView: true);
             if (loaded.Frames.Count > 1) StartAnimation(loaded);
         }
 
         UpdateInfo();
         TitleChanged?.Invoke(Path.GetFileName(path));
+        if (InfoPanelVisible) _ = RefreshInfoPanelAsync();
         _ = PreloadNeighborsAsync();
     }
 
@@ -441,6 +478,14 @@ public partial class ViewerView : UserControl
             d = d is Visual ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d);
         if (d is not ListBoxItem item) return;
         int idx = Filmstrip.ItemContainerGenerator.IndexFromContainer(item);
+        if ((Keyboard.Modifiers & ModifierKeys.Control) != 0 && idx >= 0 && idx < _items.Count)
+        {
+            _items[idx].IsMarked = !_items[idx].IsMarked;
+            e.Handled = true;
+            int marked = _items.Count(i => i.IsMarked);
+            ShowToast(marked >= 2 ? Loc.F("{0} Bilder markiert – C vergleicht sie", marked) : Loc.T("Markiert – Strg+Klick auf weitere Bilder, dann C zum Vergleichen"));
+            return;
+        }
         if (idx < 0 || idx == _nav.Index) return;
         e.Handled = true;
         await GoToAsync(idx);
@@ -453,6 +498,24 @@ public partial class ViewerView : UserControl
         {
             sv.ScrollToHorizontalOffset(sv.HorizontalOffset - Math.Sign(e.Delta) * 4);
             e.Handled = true;
+        }
+    }
+
+    /// <summary>In großen Ordnern die Miniaturen weit außerhalb des sichtbaren Bereichs freigeben (Arbeitsspeicher); beim Zurückscrollen kommen sie aus dem Cache.</summary>
+    private void ReleaseFarThumbnails()
+    {
+        if (_items.Count < 300) return;
+        var sv = FindDescendant<ScrollViewer>(Filmstrip);
+        if (sv == null) return;
+        int first = (int)sv.HorizontalOffset, last = first + (int)sv.ViewportWidth + 1;
+        int from = first - 80, to = last + 80;
+        for (int i = 0; i < _items.Count; i++)
+        {
+            if (i >= from && i <= to) continue;
+            var it = _items[i];
+            if (it.Thumb == null) continue;
+            it.Thumb = null;
+            it.ThumbRequested = false;
         }
     }
 
@@ -469,39 +532,48 @@ public partial class ViewerView : UserControl
     }
 
     // ---------------------------------------------------------------- Diashow
-    public async void ToggleSlideshow()
+    /// <summary>Startet die Diashow in einem eigenen Vollbildfenster; mit <paramref name="forceDialog"/> immer mit Einrichtungsdialog.</summary>
+    public async void ToggleSlideshow(bool forceDialog = false)
     {
         if (IsSlideshowRunning) { StopSlideshow(); return; }
         if (_nav.Count < 2) { ShowToast(Loc.T("Für eine Diashow werden mindestens zwei Bilder benötigt.")); return; }
-        _slideTimer.Interval = TimeSpan.FromSeconds(Math.Max(1, SettingsStore.Current.SlideshowSeconds));
-        _slideTimer.Start();
+
+        var owner = Window.GetWindow(this);
+        if (forceDialog || SettingsStore.Current.SlideshowAsk)
+        {
+            var dlg = new Dialogs.SlideshowSetupWindow { Owner = owner };
+            if (dlg.ShowDialog() != true) return;
+        }
+
+        var hwnd = owner != null ? new System.Windows.Interop.WindowInteropHelper(owner).Handle : IntPtr.Zero;
+        var monitor = MonitorHelper.Resolve(SettingsStore.Current.SlideshowMonitor, hwnd);
+        if (monitor == null) { ShowToast(Loc.T("Kein Bildschirm gefunden.")); return; }
+
+        var win = new Dialogs.SlideshowWindow(_nav.Files.ToList(), Math.Max(0, _nav.Index), monitor);
+        _slideWin = win;
         UpdateSlideshowButton();
-        ShowToast(Loc.T("Diashow gestartet – Esc oder Leertaste beendet sie"));
-        if (SettingsStore.Current.SlideshowStartsFullscreen && !IsFullscreenMode)
-            FullscreenToggleRequested?.Invoke();
+        win.Closed += async (_, _) =>
+        {
+            _slideWin = null;
+            UpdateSlideshowButton();
+            int last = win.LastIndex;
+            owner?.Activate();
+            if (last >= 0 && last < _nav.Count && last != _nav.Index) await GoToAsync(last);
+        };
+        win.Show();
         await Task.CompletedTask;
     }
 
     public void StopSlideshow()
     {
-        if (!_slideTimer.IsEnabled) return;
-        _slideTimer.Stop();
+        var w = _slideWin;
+        if (w == null) return;
+        _slideWin = null;
+        w.Close();
         UpdateSlideshowButton();
     }
 
-    private void UpdateSlideshowButton() => BtnSlideshow.Content = IsSlideshowRunning ? "" : "";
-
-    private async Task SlideshowStepAsync()
-    {
-        // Animationen ausspielen lassen, bevor das nächste Bild kommt
-        var cur = _current;
-        if (cur != null && cur.IsAnimated && cur.LoopCount > 0 && _animTimer.IsEnabled) return;
-
-        bool last = _nav.Index >= _nav.Count - 1;
-        if (last && !SettingsStore.Current.SlideshowLoop) { StopSlideshow(); return; }
-        if (_nav.Next(wrap: true) == null) { StopSlideshow(); return; }
-        await ShowCurrentAsync();
-    }
+    private void UpdateSlideshowButton() => BtnSlideshow.Content = IsSlideshowRunning ? "\uE769" : "\uE768";
 
     private void OnSlideshow(object sender, RoutedEventArgs e) => ToggleSlideshow();
 
@@ -696,8 +768,12 @@ public partial class ViewerView : UserControl
                 _ = PreviousAsync(); return true;
             case Key.Home: _nav.First(); _ = ShowCurrentAsync(); return true;
             case Key.End: _nav.Last(); _ = ShowCurrentAsync(); return true;
+            case Key.F1: ShowHelp(); return true;
+            case Key.H when !ctrl && !shift: OpenHdrView(); return true;
+            case Key.D when !ctrl && !shift: ToggleDevelopPanel(); return true;
+            case Key.I when !ctrl && !shift: ToggleInfoPanel(); return true;
             case Key.Space: ToggleSlideshow(); return true;
-            case Key.F5: ToggleSlideshow(); return true;
+            case Key.F5: ToggleSlideshow(shift); return true;
             case Key.F11: FullscreenToggleRequested?.Invoke(); return true;
             case Key.Enter when !ctrl: FullscreenToggleRequested?.Invoke(); return true;
             case Key.Escape:
@@ -717,6 +793,9 @@ public partial class ViewerView : UserControl
             case Key.C when ctrl: CopyImageToClipboard(); return true;
             case Key.E when ctrl: OnOpenEditor(this, new RoutedEventArgs()); return true;
             case Key.L when ctrl: ShowInExplorer(); return true;
+            case Key.C when !ctrl && !shift: _ = OpenCompareAsync(); return true;
+            case Key.Delete when !ctrl && !shift: _ = CullCurrentAsync(); return true;
+            case Key.Z when ctrl: _ = UndoCullAsync(); return true;
         }
         return false;
     }

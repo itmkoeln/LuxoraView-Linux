@@ -82,6 +82,12 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="1.33.0" date="2026-12-26">
+      <description>
+        <p>Merged features from v1.21–v1.33: culling, redesigned slideshow with transitions, side-by-side image comparison, help &amp; tour, ICC color management, histogram &amp; EXIF info panel, 16-bit LibRaw with adjustable RAW development, disk thumbnail cache, ImageMagick safety limits, and HDR tone-mapped view.</p>
+        <p xml:lang="de">Neuerungen aus v1.21–v1.33 integriert: Aussortieren, neue Vollbild-Diashow mit Übergängen, Bilder vergleichen, Hilfe &amp; Einführung, ICC-Farbmanagement, Histogramm- &amp; EXIF-Panel, 16-Bit-LibRaw mit einstellbarer RAW-Entwicklung, Platten-Miniaturencache, ImageMagick-Schutzgrenzen und HDR-Ansicht.</p>
+      </description>
+    </release>
     <release version="1.20.0" date="2026-04-01">
       <description>
         <p>Contact details added (website luxoraview.de and support@luxoraview.de) and Linux port packaging.</p>

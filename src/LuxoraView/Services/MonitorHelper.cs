@@ -5,6 +5,56 @@ namespace LuxoraView.Services;
 /// <summary>Findet den Bildschirm, auf dem der Explorer (das aktive Fenster) gerade liegt, und setzt ein Fenster dorthin.</summary>
 internal static class MonitorHelper
 {
+    internal sealed record MonitorInfo(string Device, int Index, Native.RECT Bounds, bool IsPrimary)
+    {
+        public int Width => Bounds.Right - Bounds.Left;
+        public int Height => Bounds.Bottom - Bounds.Top;
+        public override string ToString() =>
+            Loc.F("Bildschirm {0} ({1} × {2})", Index, Width, Height) + (IsPrimary ? " – " + Loc.T("Hauptbildschirm") : "");
+    }
+
+    /// <summary>Alle angeschlossenen Bildschirme, links nach rechts, Nummer wie in den Windows-Anzeigeeinstellungen (Gerätename).</summary>
+    public static List<MonitorInfo> All()
+    {
+        var list = new List<MonitorInfo>();
+        try
+        {
+            Native.EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, (hMon, _, _, _) =>
+            {
+                var mi = new Native.MONITORINFOEX { cbSize = System.Runtime.InteropServices.Marshal.SizeOf<Native.MONITORINFOEX>() };
+                if (Native.GetMonitorInfoEx(hMon, ref mi))
+                {
+                    string dev = mi.szDevice ?? "";
+                    int n = 0;
+                    var digits = new string(dev.Where(char.IsDigit).ToArray());
+                    int.TryParse(digits, out n);
+                    list.Add(new MonitorInfo(dev, n, mi.rcMonitor, (mi.dwFlags & 1) != 0));
+                }
+                return true;
+            }, IntPtr.Zero);
+        }
+        catch { }
+        list.Sort((a, b) => a.Index != b.Index ? a.Index.CompareTo(b.Index) : a.Bounds.Left.CompareTo(b.Bounds.Left));
+        return list;
+    }
+
+    /// <summary>Gewünschter Bildschirm (Gerätename) oder, wenn leer/abgesteckt, der Bildschirm des Fensters.</summary>
+    public static MonitorInfo? Resolve(string device, IntPtr ownerHwnd)
+    {
+        var all = All();
+        var hit = string.IsNullOrEmpty(device) ? null : all.FirstOrDefault(m => string.Equals(m.Device, device, StringComparison.OrdinalIgnoreCase));
+        if (hit != null) return hit;
+        try
+        {
+            var mon = Native.MonitorFromWindow(ownerHwnd, Native.MONITOR_DEFAULTTONEAREST);
+            var mi = new Native.MONITORINFOEX { cbSize = System.Runtime.InteropServices.Marshal.SizeOf<Native.MONITORINFOEX>() };
+            if (Native.GetMonitorInfoEx(mon, ref mi))
+                return all.FirstOrDefault(m => string.Equals(m.Device, mi.szDevice, StringComparison.OrdinalIgnoreCase));
+        }
+        catch { }
+        return all.FirstOrDefault(m => m.IsPrimary) ?? all.FirstOrDefault();
+    }
+
     /// <summary>Monitor des Vordergrundfensters (z. B. Explorer); ist es ein eigenes Fenster, 0 (nicht verschieben). Ohne Vordergrundfenster: Monitor unter dem Mauszeiger.</summary>
     public static IntPtr ExplorerMonitor()
     {

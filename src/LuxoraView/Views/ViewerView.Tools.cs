@@ -28,6 +28,10 @@ public partial class ViewerView
         m.Items.Add(Mi(Loc.T("Dateipfad kopieren"), "", CopyPath, null, hasFile));
         m.Items.Add(new Separator());
 
+        m.Items.Add(Mi(Loc.T("Bilder vergleichen …"), "\uE8A9", () => _ = OpenCompareAsync(), Loc.T("C"), _nav.Count > 1));
+        if (_items.Any(i => i.IsMarked)) m.Items.Add(Mi(Loc.T("Markierungen aufheben"), "", ClearMarks));
+        m.Items.Add(Mi(Loc.T("Diashow einrichten und starten …"), "\uE768", () => ToggleSlideshow(true), Loc.T("Umschalt+F5"), _nav.Count > 1 && !IsSlideshowRunning));
+        m.Items.Add(new Separator());
         m.Items.Add(Mi(Loc.T("Drucken …"), "", PrintCurrent, Loc.T("Strg+P"), hasBitmap));
         m.Items.Add(Mi(Loc.T("Mehrere Bilder drucken …"), "\uE8A5", PrintMultiple, "", _nav.Count > 0));
         m.Items.Add(Mi(Loc.T("Scannen …"), "", ScanAsync));
@@ -65,6 +69,11 @@ public partial class ViewerView
 
         m.Items.Add(Mi(Loc.T("Dateizuordnungen …"), "", OpenAssociations));
         m.Items.Add(Mi(Loc.T("Einstellungen …"), "", OpenSettings));
+        m.Items.Add(Mi(Loc.T("HDR-Ansicht …"), "\uE706", OpenHdrView, "H", _nav.Count > 0));
+        m.Items.Add(Mi(Loc.T("RAW-Entwicklung …"), "\uE790", ToggleDevelopPanel, "D", IsRawCurrent));
+        m.Items.Add(Mi(Loc.T("Histogramm und Bildinfo"), "\uE9D9", ToggleInfoPanel, "I", true, InfoPanelVisible));
+        m.Items.Add(Mi(Loc.T("Hilfe und Tastenkürzel …"), "\uE897", () => ShowHelp(), "F1"));
+        m.Items.Add(Mi(Loc.T("Einführung zeigen"), "", ShowTour));
         m.Items.Add(Mi(Loc.T("Über LuxoraView"), "", ShowAbout));
 
         m.PlacementTarget = BtnMenu;
@@ -279,7 +288,7 @@ public partial class ViewerView
     private static string AppVersionText()
     {
         var v = typeof(ViewerView).Assembly.GetName().Version;
-        return v == null ? "1.20" : $"{v.Major}.{v.Minor}";
+        return v == null ? "1.33" : $"{v.Major}.{v.Minor}";
     }
 
     private void ShowAbout() => ShowDialogOwned(new AboutWindow());

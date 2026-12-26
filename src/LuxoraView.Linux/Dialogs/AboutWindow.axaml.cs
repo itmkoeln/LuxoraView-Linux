@@ -21,7 +21,7 @@ public partial class AboutWindow : Window
         Loc.Apply(this);
 
         var v = typeof(AboutWindow).Assembly.GetName().Version;
-        _versionText = v == null ? "1.20" : $"{v.Major}.{v.Minor}";
+        _versionText = v == null ? "1.33" : $"{v.Major}.{v.Minor}";
         LblVersion.Text = Loc.F("Version {0}", _versionText);
 
         foreach (var f in new[]
@@ -35,10 +35,11 @@ public partial class AboutWindow : Window
 
         foreach (var f in new[]
         {
-            Loc.T("Vorschauleiste"), Loc.T("Zoom & Verschieben"), Loc.T("Diashow"), Loc.T("Drehen"), Loc.T("Drucken"),
-            Loc.T("Mehrere Bilder drucken"), Loc.T("Scannen"), Loc.T("Texterkennung (OCR)"), Loc.T("Schwärzen"),
-            Loc.T("Metadaten entfernen"), Loc.T("E-Mail"), Loc.T("Upload (Ordner, WebDAV, FTPS, SFTP)"),
-            Loc.T("Dateizuordnungen")
+            Loc.T("Vorschauleiste"), Loc.T("Zoom & Verschieben"), Loc.T("Diashow"), Loc.T("Vergleichen"),
+            Loc.T("Aussortieren"), Loc.T("HDR-Ansicht"), Loc.T("RAW-Entwicklung"), Loc.T("Farbmanagement (ICC)"),
+            Loc.T("Drehen"), Loc.T("Drucken"), Loc.T("Mehrere Bilder drucken"), Loc.T("Scannen"),
+            Loc.T("Texterkennung (OCR)"), Loc.T("Schwärzen"), Loc.T("Metadaten entfernen"), Loc.T("E-Mail"),
+            Loc.T("Upload (Ordner, WebDAV, FTPS, SFTP)"), Loc.T("Dateizuordnungen")
         })
             Features.Children.Add(MakeChip(f, accent: false));
 

@@ -11,6 +11,7 @@ public sealed class FolderNavigator : IDisposable
 
     private FileSystemWatcher? _watcher;
     private DispatcherTimer? _debounce;
+    private int _openGen;
 
     public string? Directory { get; private set; }
     public List<string> Files { get; private set; } = new();
@@ -26,9 +27,55 @@ public sealed class FolderNavigator : IDisposable
     public void Open(string filePath)
     {
         filePath = Path.GetFullPath(filePath);
+        _openGen++;
         Directory = Path.GetDirectoryName(filePath);
         Rebuild(filePath);
         StartWatcher();
+    }
+
+    /// <summary>
+    /// Öffnet die Datei sofort (Liste = nur diese Datei) und baut die Ordnerliste im Hintergrund auf; danach kommt <see cref="ListChanged"/>.
+    /// So erscheint das erste Bild auch in Ordnern mit tausenden Dateien ohne Wartezeit.
+    /// </summary>
+    public async Task OpenAsync(string filePath)
+    {
+        filePath = Path.GetFullPath(filePath);
+        int gen = ++_openGen;
+        Directory = Path.GetDirectoryName(filePath);
+        Files = new List<string> { filePath };
+        Index = 0;
+        UsedExplorerOrder = false;
+        StartWatcher();
+
+        var dir = Directory;
+        if (dir == null) return;
+        var s = SettingsStore.Current;
+        var mode = s.SortMode;
+        var desc = s.SortDescending;
+
+        List<string> list;
+        try { list = await Task.Run(() => BuildList(dir, filePath, mode, desc)); }
+        catch { return; }
+
+        if (gen != _openGen || !string.Equals(Directory, dir, PathComparison)) return;
+
+        Files = list;
+        Index = Math.Max(0, list.FindIndex(f => string.Equals(f, filePath, PathComparison)));
+        ListChanged?.Invoke();
+    }
+
+    private static List<string> BuildList(string dir, string keep, SortMode mode, bool desc)
+    {
+        List<string> files;
+        try { files = System.IO.Directory.EnumerateFiles(dir).Where(FormatCatalog.IsSupported).ToList(); }
+        catch { files = new List<string>(); }
+
+        if (!files.Contains(keep, PathComparer) && File.Exists(keep))
+            files.Add(keep);
+
+        // Unter Linux entspricht SortMode.Explorer der natürlichen Namenssortierung (wie Nautilus/Dolphin)
+        var effectiveMode = mode == SortMode.Explorer ? SortMode.Name : mode;
+        return Sort(files, effectiveMode, desc);
     }
 
     public void SetSort(SortMode mode, bool descending)
@@ -110,6 +157,53 @@ public sealed class FolderNavigator : IDisposable
         else if (wrap) Index = Files.Count - 1;
         else return null;
         return Current;
+    }
+
+    /// <summary>
+    /// Nimmt die verschobenen Dateien (die aktuelle und ggf. ihr RAW/JPG-Partner) aus der Liste und stellt auf die nächste Datei.
+    /// Am Ende der Liste bleibt die letzte stehen.
+    /// </summary>
+    public string? RemoveFiles(ISet<string> moved)
+    {
+        if (Index < 0 || Index >= Files.Count) return Current;
+        int before = 0;
+        for (int i = 0; i < Index; i++) if (moved.Contains(Files[i])) before++;
+        Files.RemoveAll(moved.Contains);
+        Index = Files.Count == 0 ? -1 : Math.Clamp(Index - before, 0, Files.Count - 1);
+        return Current;
+    }
+
+    /// <summary>Entfernt einen einzelnen Eintrag ohne kompletten Ordner-Rebuild (z. B. beim Aussortieren).</summary>
+    public string? RemoveAt(int index)
+    {
+        if (index < 0 || index >= Files.Count) return Current;
+        Files.RemoveAt(index);
+        if (Files.Count == 0) Index = -1;
+        else if (index < Index) Index--;
+        else if (Index >= Files.Count) Index = Files.Count - 1;
+        return Current;
+    }
+
+    /// <summary>Fügt einen Eintrag an der gewünschten Position wieder ein (z. B. Rückgängig beim Aussortieren).</summary>
+    public string? InsertAt(int index, string path)
+    {
+        path = Path.GetFullPath(path);
+        int existing = Files.FindIndex(f => string.Equals(f, path, PathComparison));
+        if (existing >= 0)
+        {
+            Index = existing;
+            return Current;
+        }
+        int pos = Math.Clamp(index, 0, Files.Count);
+        Files.Insert(pos, path);
+        Index = pos;
+        return Current;
+    }
+
+    public void Reinsert(string path)
+    {
+        if (Directory == null) return;
+        Rebuild(path);
     }
 
     public string? First() { if (Files.Count == 0) return null; Index = 0; return Current; }

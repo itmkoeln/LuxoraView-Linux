@@ -40,13 +40,16 @@
                     <Slider x:Name="SldThumb" Minimum="56" Maximum="140" Style="{StaticResource ZoomSlider}" ValueChanged="OnThumbChanged"/>
                 </DockPanel>
 
+                <CheckBox x:Name="ChkIcc" Content="Farben mit dem Monitorprofil (ICC) anzeigen" Margin="0,8,0,0"/>
+
                 <TextBlock Text="Diashow" FontSize="16" FontWeight="SemiBold" Margin="0,18,0,8"/>
                 <DockPanel Margin="0,4">
                     <TextBlock Text="Sekunden pro Bild" Width="250" VerticalAlignment="Center"/>
                     <TextBox x:Name="TxtSlide" Width="90" HorizontalAlignment="Left"/>
                 </DockPanel>
                 <CheckBox x:Name="ChkLoop" Content="Am Ende von vorn beginnen"/>
-                <CheckBox x:Name="ChkSlideFs" Content="Diashow im Vollbild starten"/>
+                <CheckBox x:Name="ChkSlideAsk" Content="Vor dem Start der Diashow den Einrichtungsdialog zeigen"/>
+                <TextBlock Text="Bildschirm, Übergang, Reihenfolge und Bildinfos stellt der Dialog ein (auch mit Umschalt+F5)." Foreground="{StaticResource TextDimBrush}" FontSize="11"/>
 
                 <TextBlock Text="Leistung" FontSize="16" FontWeight="SemiBold" Margin="0,18,0,8"/>
                 <CheckBox x:Name="ChkHw" Content="Hardwarebeschleunigung (DirectX/GPU) für die Darstellung"/>
@@ -57,6 +60,14 @@
                 <TextBlock Text="Lädt je Seite die nächsten Bilder im Voraus (schnelleres Blättern, mehr Arbeitsspeicher)." Foreground="{StaticResource TextDimBrush}" FontSize="11"/>
                 <CheckBox x:Name="ChkOcl" Content="OpenCL für ImageMagick (WebP/AVIF/HEIC/PSD …) – optional"/>
                 <TextBlock Text="Änderungen an OpenCL wirken ab dem nächsten Programmstart." Foreground="{StaticResource TextDimBrush}" FontSize="11"/>
+
+                <DockPanel Margin="0,8,0,4">
+                    <TextBlock Text="Miniaturen-Zwischenspeicher (MB, 0 = aus)" Width="250" VerticalAlignment="Center"/>
+                    <TextBox x:Name="TxtThumbCache" Width="90" HorizontalAlignment="Left"/>
+                    <Button Content="Leeren" Click="OnClearThumbCache" Margin="10,0,0,0"/>
+                    <TextBlock x:Name="LblThumbCache" Margin="10,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource TextDimBrush}"/>
+                </DockPanel>
+                <TextBlock Text="Speichert Miniaturen von Bildern, die LuxoraView selbst dekodiert (RAW, WebP, PSD …), damit große Ordner beim zweiten Öffnen sofort da sind." Foreground="{StaticResource TextDimBrush}" FontSize="11" TextWrapping="Wrap"/>
 
                 <TextBlock Text="Bildbearbeitung (Übergabe)" FontSize="16" FontWeight="SemiBold" Margin="0,18,0,8"/>
                 <DockPanel Margin="0,4">

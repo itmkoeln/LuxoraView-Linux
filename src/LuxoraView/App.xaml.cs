@@ -55,6 +55,8 @@ public partial class App : Application
         SettingsStore.Load();
         Loc.Init(SettingsStore.Current.UiLanguage);
         EditorLocator.EnsureLookup();           // Erststart: Affinity suchen
+        _ = Task.Run(ThumbCache.Trim);          // Miniaturen-Zwischenspeicher auf das Limit kürzen
+        MagickSafety.Initialize();
         try { IM.OpenCL.IsEnabled = SettingsStore.Current.UseOpenCl; } catch { }
 
         TransferService.ConfirmNewHostKey = (host, keyType, fp) =>

@@ -11,7 +11,7 @@ namespace LuxoraView.Services;
 /// </summary>
 public static class ImageLoader
 {
-    private const long MaxAnimatedPixels = 600_000_000;   // Frames × Pixel, schützt den Arbeitsspeicher
+    internal const long MaxAnimatedPixels = 600_000_000;   // Frames × Pixel, schützt den Arbeitsspeicher
 
     /// <summary>Formate, die der in Avalonia eingebaute Skia-Decoder schnell und zuverlässig liest.</summary>
     private static readonly HashSet<string> SkiaExts = new(StringComparer.OrdinalIgnoreCase)
@@ -126,7 +126,7 @@ public static class ImageLoader
             try
             {
                 using var ping = new IM.MagickImage();
-                ping.Ping(path);
+                ping.Ping(path, MagickSafety.Settings(path));
                 orientation = (int)ping.Orientation;
                 depth = (int)ping.Depth;
                 mode = ImageOps.ColorModeOf(ping);
@@ -156,7 +156,7 @@ public static class ImageLoader
         try
         {
             using var ping = new IM.MagickImage();
-            ping.Ping(path);
+            ping.Ping(path, MagickSafety.Settings(path));
             int o = (int)ping.Orientation;
             return o is >= 1 and <= 8 ? o : 1;
         }
@@ -169,7 +169,7 @@ public static class ImageLoader
         try
         {
             var ext = FormatCatalog.NormalizeExt(Path.GetExtension(path));
-            var settings = new IM.MagickReadSettings();
+            var settings = MagickSafety.Settings(path);
             ApplyVectorSettings(settings, ext, 200);
 
             if (animated)
@@ -238,10 +238,20 @@ public static class ImageLoader
     }
 
     // ---------------------------------------------------------------- Schnelle Vorschau (erstes Einzelbild) für Animationen
-    /// <summary>Dekodiert nur das erste Bild von GIF/APNG/animiertem WebP – erscheint sofort, während die komplette Animation noch lädt.</summary>
+    /// <summary>Dekodiert nur das erste Bild von GIF/APNG/animiertem WebP bzw. die eingebettete RAW-Vorschau – erscheint sofort, während die volle Entwicklung/Animation noch lädt.</summary>
     public static Bitmap? TryQuickFirstFrame(string path)
     {
         var ext = FormatCatalog.NormalizeExt(Path.GetExtension(path));
+        if (FormatCatalog.Get(path)?.Kind == FormatKind.Raw)
+        {
+            // RAW: die eingebettete Kamera-Vorschau sofort zeigen, während LibRaw entwickelt
+            try
+            {
+                var tmp = new LoadedImage { Path = path };
+                return EmbeddedPreview.TryRaw(path, tmp) ? tmp.First : null;
+            }
+            catch { return null; }
+        }
         if (ext is not ("gif" or "apng" or "webp")) return null;
         try
         {
@@ -264,7 +274,7 @@ public static class ImageLoader
                 return await Task.Run<Bitmap?>(() =>
                 {
                     ct.ThrowIfCancellationRequested();
-                    var settings = new IM.MagickReadSettings();
+                    var settings = MagickSafety.Settings(path);
                     ApplyVectorSettings(settings, ext, Math.Clamp(200.0 * targetMaxSide / Math.Max(1, currentMaxSide), 72, 1200));
                     using var img = new IM.MagickImage(path, settings);
                     ct.ThrowIfCancellationRequested();

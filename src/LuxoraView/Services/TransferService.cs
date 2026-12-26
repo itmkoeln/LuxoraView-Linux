@@ -36,7 +36,7 @@ public static class TransferService
                     var req = new HttpRequestMessage(new HttpMethod("PROPFIND"), t.Location.TrimEnd('/') + "/");
                     req.Headers.Add("Depth", "0");
                     var resp = await http.SendAsync(req, ct);
-                    return resp.IsSuccessStatusCode || (int)resp.StatusCode == 207 ? Loc.T("OK – WebDAV erreichbar.") : $"Fehler: HTTP {(int)resp.StatusCode} {resp.ReasonPhrase}";
+                    return resp.IsSuccessStatusCode || (int)resp.StatusCode == 207 ? Loc.T("OK – WebDAV erreichbar.") : Loc.F("Fehler: HTTP {0} {1}", (int)resp.StatusCode, resp.ReasonPhrase);
                 }
                 case UploadKind.Ftps:
                 {
@@ -62,17 +62,33 @@ public static class TransferService
         var dest = Path.Combine(t.Location, Path.GetFileName(src));
         if (!t.Overwrite) dest = UniquePath(dest);
 
+        if (string.Equals(Path.GetFullPath(dest), Path.GetFullPath(src), StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException(Loc.T("Quelle und Ziel sind dieselbe Datei."));
+
+        // erst in eine Teildatei schreiben und am Ende umbenennen: Sync-Ordner sehen nie eine halbe Datei, ein Abbruch hinterlässt nichts
+        var part = dest + ".lvpart";
         const int buf = 1 << 20;
-        await using var input = new FileStream(src, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, buf, true);
-        await using var output = new FileStream(dest, FileMode.Create, FileAccess.Write, FileShare.None, buf, true);
-        var b = new byte[buf];
-        long total = input.Length, done = 0;
-        int n;
-        while ((n = await input.ReadAsync(b, ct)) > 0)
+        try
         {
-            await output.WriteAsync(b.AsMemory(0, n), ct);
-            done += n;
-            progress?.Report(total == 0 ? 1 : (double)done / total);
+            await using (var input = new FileStream(src, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, buf, true))
+            await using (var output = new FileStream(part, FileMode.Create, FileAccess.Write, FileShare.None, buf, true))
+            {
+                var b = new byte[buf];
+                long total = input.Length, done = 0;
+                int n;
+                while ((n = await input.ReadAsync(b, ct)) > 0)
+                {
+                    await output.WriteAsync(b.AsMemory(0, n), ct);
+                    done += n;
+                    progress?.Report(total == 0 ? 1 : (double)done / total);
+                }
+            }
+            File.Move(part, dest, t.Overwrite);
+        }
+        catch
+        {
+            try { if (File.Exists(part)) File.Delete(part); } catch { }
+            throw;
         }
     }
 
@@ -93,6 +109,10 @@ public static class TransferService
     // ------------------------------------------------------------ WebDAV
     private static HttpClient CreateHttp(UploadTarget t)
     {
+        // Basic-Auth schickt Benutzer und Passwort nur Base64-kodiert – über http:// wäre das Klartext
+        if (!string.IsNullOrEmpty(t.User) && Uri.TryCreate(t.Location, UriKind.Absolute, out var u) &&
+            string.Equals(u.Scheme, Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException(Loc.T("WebDAV mit Anmeldung nur über https:// – sonst würde das Passwort unverschlüsselt gesendet."));
         var handler = new HttpClientHandler();
         if (t.AcceptAnyCertificate) handler.ServerCertificateCustomValidationCallback = (_, _, _, _) => true;
         var http = new HttpClient(handler) { Timeout = TimeSpan.FromMinutes(30) };
@@ -129,7 +149,8 @@ public static class TransferService
             for (int i = 2; i < 100; i++)
             {
                 var head = await http.SendAsync(new HttpRequestMessage(HttpMethod.Head, target), ct);
-                if (head.StatusCode == System.Net.HttpStatusCode.NotFound) break;
+                // nur ein Erfolg heißt „Datei gibt es schon“; 404, 405, 401 usw. → Name verwenden, der PUT meldet echte Fehler
+                if (!head.IsSuccessStatusCode) break;
                 target = url + "/" + Uri.EscapeDataString($"{stem} ({i}){ext}");
             }
         }
@@ -139,7 +160,7 @@ public static class TransferService
         using var content = new StreamContent(fs);
         content.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
         var resp = await http.PutAsync(target, content, ct);
-        if (!resp.IsSuccessStatusCode) throw new IOException($"WebDAV-Upload fehlgeschlagen: HTTP {(int)resp.StatusCode} {resp.ReasonPhrase}");
+        if (!resp.IsSuccessStatusCode) throw new IOException(Loc.F("WebDAV-Upload fehlgeschlagen: HTTP {0} {1}", (int)resp.StatusCode, resp.ReasonPhrase));
         progress?.Report(1);
     }
 
@@ -201,7 +222,9 @@ public static class TransferService
             var id = $"{t.Location}:{port}";
             var fp = e.FingerPrintSHA256;
             var pins = SettingsStore.Current.PinnedHostKeys;
-            if (pins.TryGetValue(id, out var known))
+            string? known;
+            lock (SettingsStore.Sync) { pins.TryGetValue(id, out known); }
+            if (known != null)
             {
                 e.CanTrust = string.Equals(known, fp, StringComparison.Ordinal);
                 if (!e.CanTrust) HostKeyChanged?.Invoke(id, e.HostKeyName, fp);
@@ -209,7 +232,7 @@ public static class TransferService
             }
             bool ok = ConfirmNewHostKey?.Invoke(id, e.HostKeyName, fp) ?? false;
             e.CanTrust = ok;
-            if (ok) { pins[id] = fp; SettingsStore.Save(); }
+            if (ok) { lock (SettingsStore.Sync) { pins[id] = fp; } SettingsStore.Save(); }
         };
         return client;
     }

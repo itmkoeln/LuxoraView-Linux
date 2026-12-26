@@ -43,8 +43,8 @@ public static class FileAssociationService
             var psi = new ProcessStartInfo("regsvr32.exe", (install ? "/s " : "/s /u ") + $"\"{ThumbsDllPath}\"")
             { UseShellExecute = true, Verb = "runas" };
             using var p = Process.Start(psi);
-            p?.WaitForExit(30000);
-            if (p != null && p.ExitCode != 0) return $"regsvr32 meldete Fehlercode {p.ExitCode}.";
+            if (p != null && !p.WaitForExit(30000)) return Loc.T("regsvr32 hat nicht rechtzeitig geantwortet.");
+            if (p != null && p.ExitCode != 0) return Loc.F("regsvr32 meldete Fehlercode {0}.", p.ExitCode);
             SHChangeNotify(SHCNE_ASSOCCHANGED, 0, IntPtr.Zero, IntPtr.Zero);
             return null;
         }
@@ -60,7 +60,13 @@ public static class FileAssociationService
             try
             {
                 if (enable) { using var k = Registry.CurrentUser.CreateSubKey(path); k!.SetValue("", ThumbsClsid); }
-                else Registry.CurrentUser.DeleteSubKeyTree($@"Software\Classes\SystemFileAssociations\.{e}\ShellEx\{ThumbHandlerKey}", false);
+                else
+                {
+                    // nur unseren eigenen Eintrag entfernen, fremde Miniatur-Handler bleiben
+                    using var k = Registry.CurrentUser.OpenSubKey(path);
+                    if (string.Equals(k?.GetValue("") as string, ThumbsClsid, StringComparison.OrdinalIgnoreCase))
+                        Registry.CurrentUser.DeleteSubKeyTree(path, false);
+                }
             }
             catch { }
         }
@@ -243,6 +249,6 @@ public static class FileAssociationService
         Directory.CreateDirectory(dir);
         var sample = Path.Combine(dir, "beispiel." + ext.TrimStart('.'));
         if (!File.Exists(sample)) File.WriteAllBytes(sample, Array.Empty<byte>());
-        Process.Start(new ProcessStartInfo("rundll32.exe", $"shell32.dll,OpenAs_RunDLL {sample}") { UseShellExecute = true });
+        Process.Start(new ProcessStartInfo("rundll32.exe", $"shell32.dll,OpenAs_RunDLL \"{sample}\"") { UseShellExecute = true });
     }
 }

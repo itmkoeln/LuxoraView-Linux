@@ -45,7 +45,7 @@ public static class MetadataStripper
         try
         {
             using var img = new IM.MagickImage();
-            img.Ping(path);
+            img.Ping(path, MagickSafety.Settings(path));
 
             var exif = img.GetExifProfile();
             if (exif != null)
@@ -97,7 +97,7 @@ public static class MetadataStripper
         {
             var ext = FormatCatalog.NormalizeExt(Path.GetExtension(path));
             var dir = Path.GetDirectoryName(path)!;
-            var tmp = Path.Combine(dir, "." + Guid.NewGuid().ToString("N") + Path.GetExtension(path));
+            var tmp = Path.Combine(dir, "." + Guid.NewGuid().ToString("N") + ".lvtmp");   // kein Bildformat: bleibt nach einem Absturz unsichtbar
 
             try
             {
@@ -117,7 +117,7 @@ public static class MetadataStripper
                 if (opt.Overwrite)
                 {
                     target = path;
-                    File.Move(tmp, path, overwrite: true);
+                    FileSwap.Replace(tmp, path);
                 }
                 else
                 {
@@ -139,15 +139,31 @@ public static class MetadataStripper
     // ---------------------------------------------------------------- Magick
     private static void StripWithMagick(string src, string dest, StripOptions opt, string ext)
     {
-        if (ext == "gif" || (ext == "webp" && ImageLoader.IsAnimatedWebp(src)))
+        var settings = MagickSafety.Settings(src);
+
+        if (ext == "gif" || (ext == "webp" && ImageLoader.IsAnimatedWebp(src)) || ext is "tif" or "tiff")
         {
-            using var coll = new IM.MagickImageCollection(src);
-            foreach (var f in coll) f.Strip();
-            coll.Write(dest);
+            // Animationen und mehrseitige TIFFs: jede Seite bzw. jedes Bild bearbeiten
+            using var coll = new IM.MagickImageCollection(src, settings);
+            if (coll.Count == 0) throw new InvalidDataException(Loc.T("Keine Bilddaten."));
+            var cfmt = coll[0].Format;
+            foreach (var f in coll)
+            {
+                if (ext is "tif" or "tiff") StripFrame(f, opt);
+                else f.Strip();
+            }
+            coll.Write(dest, cfmt);
             return;
         }
 
-        using var img = new IM.MagickImage(src);
+        using var img = new IM.MagickImage(src, settings);
+        var fmt = img.Format;
+        StripFrame(img, opt);
+        img.Write(dest, fmt);
+    }
+
+    private static void StripFrame(IM.IMagickImage<ushort> img, StripOptions opt)
+    {
         IM.IColorProfile? icc = opt.KeepColorProfile ? img.GetColorProfile() : null;
 
         if (opt.Mode == StripMode.All)
@@ -174,7 +190,6 @@ public static class MetadataStripper
             if (img.GetXmpProfile() != null) img.RemoveProfile("xmp");
             img.Comment = null;
         }
-        img.Write(dest);
     }
 
     // ---------------------------------------------------------------- JPEG (verlustfrei)
@@ -221,6 +236,7 @@ public static class MetadataStripper
         while (q + 4 <= src.Length && src[q] == 0xFF && src[q + 1] != 0xDA)
         {
             int m = src[q + 1], len = (src[q + 2] << 8) | src[q + 3];
+            if (len < 2 || q + 2 + len > src.Length) throw new InvalidDataException("Beschädigte JPEG-Datei.");
             if (m == 0xE1 && len > 14 && src[q + 4] == 'E' && src[q + 5] == 'x' && src[q + 6] == 'i' && src[q + 7] == 'f')
                 orientation = ReadExifOrientation(src, q + 10, len - 8);
             q += 2 + len;
@@ -231,7 +247,7 @@ public static class MetadataStripper
             int marker = src[p + 1];
             if (marker == 0xDA) break;   // Scan-Daten beginnen
             int len = (src[p + 2] << 8) | src[p + 3];
-            if (p + 2 + len > src.Length) throw new InvalidDataException("Beschädigte JPEG-Datei.");
+            if (len < 2 || p + 2 + len > src.Length) throw new InvalidDataException("Beschädigte JPEG-Datei.");
 
             bool keep = marker switch
             {

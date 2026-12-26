@@ -1,0 +1,41 @@
+<Window x:Class="LuxoraView.Dialogs.SlideshowSetupWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Style="{StaticResource DialogWindow}" WindowStartupLocation="CenterOwner" Title="Diashow" Width="520" Height="560" ResizeMode="NoResize">
+    <Grid Margin="22">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <StackPanel>
+            <TextBlock Text="Diashow einrichten" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,10"/>
+            <DockPanel Margin="0,4">
+                <TextBlock Text="Bildschirm" Width="170" VerticalAlignment="Center"/>
+                <ComboBox x:Name="CmbMonitor"/>
+            </DockPanel>
+            <DockPanel Margin="0,4">
+                <TextBlock Text="Sekunden pro Bild" Width="170" VerticalAlignment="Center"/>
+                <TextBox x:Name="TxtSeconds" Width="90" HorizontalAlignment="Left"/>
+            </DockPanel>
+            <DockPanel Margin="0,4">
+                <TextBlock Text="Übergang" Width="170" VerticalAlignment="Center"/>
+                <ComboBox x:Name="CmbTransition"/>
+            </DockPanel>
+            <CheckBox x:Name="ChkShuffle" Content="Zufällige Reihenfolge"/>
+            <CheckBox x:Name="ChkLoop" Content="Am Ende von vorn beginnen"/>
+
+            <TextBlock Text="Einblenden" FontSize="14" FontWeight="SemiBold" Margin="0,16,0,6"/>
+            <CheckBox x:Name="ChkName" Content="Dateiname"/>
+            <CheckBox x:Name="ChkDate" Content="Aufnahmedatum"/>
+            <CheckBox x:Name="ChkCamera" Content="Kamera und Belichtung"/>
+            <CheckBox x:Name="ChkCounter" Content="Zähler (Bild 12 von 340)"/>
+
+            <CheckBox x:Name="ChkNoAsk" Content="Nächstes Mal ohne diesen Dialog starten" Margin="0,16,0,0"/>
+            <TextBlock Text="Der Dialog lässt sich mit Umschalt+F5 oder in den Einstellungen wieder öffnen. Videos und animierte Dateien laufen bis zum Ende." Foreground="{StaticResource TextDimBrush}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0"/>
+        </StackPanel>
+        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+            <Button Content="Abbrechen" IsCancel="True" Margin="0,0,8,0"/>
+            <Button Content="Start" IsDefault="True" Click="OnStart"/>
+        </StackPanel>
+    </Grid>
+</Window>

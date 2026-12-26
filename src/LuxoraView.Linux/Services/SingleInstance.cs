@@ -11,12 +11,15 @@ namespace LuxoraView.Services;
 /// </summary>
 public static class SingleInstance
 {
+    private const int MaxPayloadChars = 4096;
+    private static readonly TimeSpan ReadTimeout = TimeSpan.FromSeconds(3);
+
     private static Mutex? _mutex;
     private static Socket? _unixListener;
     private static string? _socketPath;
 
     private static string WinId => Environment.UserDomainName + "." + Environment.UserName;
-    private static string PipeName => "LuxoraView.Pipe." + WinId;
+    private static string PipeName => "LuxoraView.Pipe." + WinId + "." + System.Diagnostics.Process.GetCurrentProcess().SessionId;
 
     private static string UnixSocketPath
     {
@@ -116,9 +119,8 @@ public static class SingleInstance
                     {
                         await using var server = new NamedPipeServerStream(PipeName, PipeDirection.In, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
                         await server.WaitForConnectionAsync();
-                        using var r = new StreamReader(server, new UTF8Encoding(false));
-                        var text = await r.ReadToEndAsync();
-                        onPath(text.Trim());
+                        var text = await ReadBoundedAsync(server);
+                        if (text != null) onPath(text);
                     }
                     catch { await Task.Delay(200); }
                 }
@@ -137,14 +139,26 @@ public static class SingleInstance
                 {
                     using var client = await listener.AcceptAsync();
                     using var ns = new NetworkStream(client, ownsSocket: false);
-                    using var r = new StreamReader(ns, new UTF8Encoding(false));
-                    var text = await r.ReadToEndAsync();
-                    onPath(text.Trim());
+                    var text = await ReadBoundedAsync(ns);
+                    if (text != null) onPath(text);
                 }
                 catch (ObjectDisposedException) { break; }
                 catch { await Task.Delay(200); }
             }
         });
+    }
+
+    /// <summary>Liest mit Timeout und Längenbegrenzung, damit ein hängender oder übergroßer Client den Server nicht blockiert.</summary>
+    private static async Task<string?> ReadBoundedAsync(Stream stream)
+    {
+        using var r = new StreamReader(stream, new UTF8Encoding(false), detectEncodingFromByteOrderMarks: false, leaveOpen: true);
+        using var cts = new CancellationTokenSource(ReadTimeout);
+        var sb = new StringBuilder();
+        var buf = new char[512];
+        int n;
+        while (sb.Length <= MaxPayloadChars && (n = await r.ReadAsync(buf.AsMemory(), cts.Token)) > 0)
+            sb.Append(buf, 0, n);
+        return sb.Length <= MaxPayloadChars ? sb.ToString().Trim() : null;
     }
 
     private static bool CanConnectUnix(string path)

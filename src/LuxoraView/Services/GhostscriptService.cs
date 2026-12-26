@@ -41,8 +41,8 @@ public static class GhostscriptService
                 { UseShellExecute = true };
                 using var p = Process.Start(psi);
                 if (p == null) return Loc.T("winget konnte nicht gestartet werden.");
-                p.WaitForExit(10 * 60 * 1000);
-                return IsInstalled() ? null : $"Installation nicht abgeschlossen (Exitcode {p.ExitCode}).";
+                if (!p.WaitForExit(10 * 60 * 1000)) return Loc.T("Installation nicht abgeschlossen (Zeitüberschreitung).");
+                return IsInstalled() ? null : Loc.F("Installation nicht abgeschlossen (Exitcode {0}).", p.ExitCode);
             }
             catch (Exception ex)
             {

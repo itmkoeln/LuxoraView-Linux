@@ -31,6 +31,18 @@ public partial class ViewerView
         m.Items.Add(Mi(Loc.T("Dateipfad kopieren"), Symbol.Copy, CopyPath, null, hasFile));
         m.Items.Add(new Separator());
 
+        m.Items.Add(Mi(Loc.T("Bilder vergleichen …"), Symbol.LayoutColumnTwo, () => _ = OpenCompareAsync(), new KeyGesture(Key.C), _nav.Count > 1));
+        if (_items.Any(i => i.IsMarked)) m.Items.Add(Mi(Loc.T("Markierungen aufheben"), null, ClearMarks));
+        m.Items.Add(Mi(Loc.T("Diashow einrichten und starten …"), Symbol.Play, () => ToggleSlideshow(true), new KeyGesture(Key.F5, KeyModifiers.Shift), _nav.Count > 1 && !IsSlideshowRunning));
+        if (InCullFolder)
+            m.Items.Add(Mi(Loc.T("Zurückholen (in den Ordner darüber)"), Symbol.ArrowUndo, RestoreCurrent, null, hasFile));
+        else
+        {
+            m.Items.Add(Mi(Loc.T("Aussortieren"), Symbol.Delete, () => _ = CullCurrentAsync(), new KeyGesture(Key.Delete), hasFile));
+            m.Items.Add(Mi(Loc.T("Aussortierte Bilder ansehen"), Symbol.Folder, ShowCulled, null, _nav.Directory != null));
+        }
+        m.Items.Add(new Separator());
+
         m.Items.Add(Mi(Loc.T("Drucken …"), Symbol.Print, PrintCurrent, new KeyGesture(Key.P, KeyModifiers.Control), hasBitmap));
         m.Items.Add(Mi(Loc.T("Mehrere Bilder drucken …"), Symbol.Grid, PrintMultiple, null, _nav.Count > 0));
         m.Items.Add(Mi(Loc.T("Scannen …"), Symbol.Scan, ScanAsync));
@@ -67,6 +79,11 @@ public partial class ViewerView
 
         m.Items.Add(Mi(Loc.T("Dateizuordnungen …"), Symbol.Apps, OpenAssociations));
         m.Items.Add(Mi(Loc.T("Einstellungen …"), Symbol.Settings, OpenSettings));
+        m.Items.Add(Mi(Loc.T("HDR-Ansicht …"), Symbol.BrightnessHigh, OpenHdrView, new KeyGesture(Key.H), _nav.Count > 0));
+        m.Items.Add(Mi(Loc.T("RAW-Entwicklung …"), Symbol.Options, ToggleDevelopPanel, new KeyGesture(Key.D), IsRawCurrent));
+        m.Items.Add(Mi(Loc.T("Histogramm und Bildinfo"), Symbol.DataHistogram, ToggleInfoPanel, new KeyGesture(Key.I), true, InfoPanelVisible));
+        m.Items.Add(Mi(Loc.T("Hilfe und Tastenkürzel …"), Symbol.QuestionCircle, () => ShowHelp(), new KeyGesture(Key.F1)));
+        m.Items.Add(Mi(Loc.T("Einführung zeigen"), null, ShowTour));
         m.Items.Add(Mi(Loc.T("Über LuxoraView"), Symbol.Info, ShowAbout));
 
         m.ShowAt(BtnMenu);

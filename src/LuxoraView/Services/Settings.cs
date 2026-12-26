@@ -62,7 +62,51 @@ public sealed class AppSettings
 
     public double SlideshowSeconds { get; set; } = 4;
     public bool SlideshowLoop { get; set; } = true;
-    public bool SlideshowStartsFullscreen { get; set; } = true;
+    public bool SlideshowStartsFullscreen { get; set; } = true;   // veraltet (die Diashow hat ein eigenes Vollbildfenster), bleibt wegen alter Einstellungsdateien
+
+    /// <summary>Übergang: fade, slide, kenburns, cut.</summary>
+    public string SlideshowTransition { get; set; } = "fade";
+    public bool SlideshowShuffle { get; set; }
+    /// <summary>Gerätename des Bildschirms (z. B. \\.\DISPLAY2); leer = Bildschirm des LuxoraView-Fensters.</summary>
+    public string SlideshowMonitor { get; set; } = "";
+    public bool SlideshowShowName { get; set; } = true;
+    public bool SlideshowShowDate { get; set; }
+    public bool SlideshowShowCamera { get; set; }
+    public bool SlideshowShowCounter { get; set; } = true;
+    /// <summary>Vor jedem Start den Einrichtungsdialog zeigen (Umschalter „Nicht mehr fragen“).</summary>
+    public bool SlideshowAsk { get; set; } = true;
+
+    /// <summary>Vergleichsansicht: Anzahl der Bilder (2..4) und ob Zoom/Verschieben synchron laufen.</summary>
+    public int CompareCount { get; set; } = 2;
+    public bool CompareSync { get; set; } = true;
+
+    /// <summary>Platz für den Miniaturen-Zwischenspeicher auf der Platte in MB (0 = aus).</summary>
+    public int ThumbCacheMb { get; set; } = 300;
+
+    /// <summary>Die Einführung beim ersten Start wurde gezeigt.</summary>
+    public bool TourDone { get; set; }
+
+    /// <summary>Anzeige mit dem ICC-Profil des Monitors umrechnen.</summary>
+    public bool ColorManage { get; set; } = true;
+
+    /// <summary>Histogramm- und Info-Panel war zuletzt geöffnet.</summary>
+    public bool ShowInfoPanel { get; set; }
+
+    // HDR-Ansicht
+    /// <summary>Helligkeit von SDR-Weiß in Nit, wenn Windows-HDR aktiv ist.</summary>
+    public double HdrSdrWhiteNits { get; set; } = 203;
+    public double HdrExposureEv { get; set; }
+
+    // RAW-Entwicklung (LibRaw)
+    /// <summary>"default" (Tageslicht-Standard) oder "camera" (Weißabgleich der Aufnahme).</summary>
+    public string RawWhiteBalance { get; set; } = "default";
+    /// <summary>Farbtemperatur-Verschiebung -100 (kühler) bis +100 (wärmer).</summary>
+    public double RawTemperature { get; set; }
+    /// <summary>Helligkeit in Blendenstufen, -3 bis +3.</summary>
+    public double RawBrightEv { get; set; }
+    public bool RawAutoBright { get; set; } = true;
+    /// <summary>0 abschneiden, 1 aufhellen (unclip), 2 mischen, 5 rekonstruieren.</summary>
+    public int RawHighlight { get; set; }
 
     /// <summary>Deckkraft des abgedunkelten Vollbild-Hintergrunds (0.3 .. 1.0).</summary>
     public double FullscreenBackdropOpacity { get; set; } = 0.86;
@@ -116,27 +160,63 @@ public static class SettingsStore
         Converters = { new JsonStringEnumConverter() }
     };
 
-    public static string Dir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "LuxoraView");
+    /// <summary>Portable-Modus: Liegt <c>portable.txt</c> neben der EXE, steht alles im Unterordner <c>Data</c> daneben (kein %AppData%).</summary>
+    public static bool IsPortable { get; } = File.Exists(Path.Combine(AppContext.BaseDirectory, "portable.txt"));
+
+    public static string Dir { get; } = IsPortable
+        ? Path.Combine(AppContext.BaseDirectory, "Data")
+        : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "LuxoraView");
     public static string FilePath => Path.Combine(Dir, "settings.json");
 
     public static AppSettings Current { get; private set; } = new();
 
+    /// <summary>Schützt Einstellungen (inkl. gepinnter Hostkeys) gegen gleichzeitigen Zugriff aus Hintergrund-Threads.</summary>
+    public static readonly object Sync = new();
+
+    private static string BackupPath => FilePath + ".bak";
+
     public static void Load()
     {
-        try
+        lock (Sync)
         {
+            if (TryRead(FilePath, out var s)) { Current = s; return; }
             if (File.Exists(FilePath))
-                Current = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath), Json) ?? new AppSettings();
+            {
+                // kaputte Datei nicht überschreiben, sondern beiseitelegen; dann die Sicherung versuchen
+                try { File.Move(FilePath, FilePath + ".defekt-" + DateTime.Now.ToString("yyyyMMdd-HHmmss"), true); } catch { }
+            }
+            Current = TryRead(BackupPath, out var b) ? b : new AppSettings();
         }
-        catch { Current = new AppSettings(); }
     }
 
+    private static bool TryRead(string path, out AppSettings settings)
+    {
+        settings = new AppSettings();
+        try
+        {
+            if (!File.Exists(path)) return false;
+            var s = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(path), Json);
+            if (s == null) return false;
+            settings = s;
+            return true;
+        }
+        catch { return false; }
+    }
+
+    /// <summary>Schreibt in eine Temp-Datei und ersetzt dann atomar; die vorige Fassung bleibt als .bak erhalten.</summary>
     public static void Save()
     {
         try
         {
-            Directory.CreateDirectory(Dir);
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(Current, Json));
+            lock (Sync)
+            {
+                Directory.CreateDirectory(Dir);
+                var json = JsonSerializer.Serialize(Current, Json);
+                var tmp = FilePath + ".tmp";
+                File.WriteAllText(tmp, json);
+                if (File.Exists(FilePath)) File.Replace(tmp, FilePath, BackupPath, true);
+                else File.Move(tmp, FilePath);
+            }
         }
         catch { /* nicht kritisch */ }
     }

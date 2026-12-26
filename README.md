@@ -8,14 +8,15 @@ Schneller, moderner Fotoviewer für Windows im Stil von Picasa 3.9 – nur der V
 * Es ist **kein** XnView/IrfanView-Code enthalten; alles ist von Grund auf neu.
 
 > **Wichtiger Hinweis:** Der Code wurde ohne Compiler geschrieben und nur statisch geprüft (kein .NET SDK in der Entwicklungsumgebung).
-> Rechne beim ersten Build mit wenigen kleinen Compiler-Anpassungen, vor allem bei Magick.NET-, FluentFTP- und SSH.NET-API-Details (Versionen sind als `14.*`, `52.*`, `2024.*` hinterlegt).
+> Rechne beim ersten Build mit wenigen kleinen Compiler-Anpassungen, vor allem bei Magick.NET-, FluentFTP- und SSH.NET-API-Details (Versionen sind fest eingetragen: Magick.NET 15.1.1, FluentFTP 55.1.0, SSH.NET 2026.0.1, WebView2 1.0.4370.26, SharpVectors 1.8.6; `packages.lock.json` entsteht beim ersten Restore und gehört ins Repository).
 
 ## Bedienung
 
 | Aktion | Bedienung |
 |---|---|
 | Vorheriges / nächstes Foto | `←` `→`, `Bild↑/↓`, Pfeil-Buttons unten, Klick auf Vorschaubild |
-| Diashow | Button `▶` zwischen den Pfeilen, `Leertaste`, `F5` |
+| Vergleich | `C`: markierte Bilder (Strg+Klick auf Miniaturen) oder das aktuelle Bild mit den Nachbarn, 2 bis 4 nebeneinander, Zoom synchron oder getrennt (`Z`) |
+| Diashow | Button `▶` zwischen den Pfeilen, `Leertaste`, `F5` (Einrichtungsdialog; `Umschalt+F5` öffnet ihn immer). Eigenes Vollbildfenster auf wählbarem Bildschirm; Überblenden, Schieben, Zoom/Schwenk, Schnitt; Bildinfos; Leiste bei Mausbewegung; Medientasten |
 | Zoomen | Mausrad (um den Mauszeiger), `+`/`−`, Slider, Doppelklick = Einpassen ↔ 100 % |
 | Verschieben | Bild mit der Maus ziehen |
 | Vollbild (halbtransparent) | `F11` / `Enter` / Button oben rechts, `Esc` beendet |
@@ -23,6 +24,7 @@ Schneller, moderner Fotoviewer für Windows im Stil von Picasa 3.9 – nur der V
 | 1:1 / Einpassen | `1` / `0` oder `F` |
 | Menü | Button `⋮` oben rechts |
 | Öffnen / Drucken / Kopieren | `Strg+O` / `Strg+P` / `Strg+C` |
+| Aussortieren / zurückholen | `Entf` (Bild samt RAW/JPG-Partner und Sidecars nach `_aussortiert`, danach nächstes Bild) / `Strg+Z` |
 | In Affinity bearbeiten | `Strg+E` (Button nur sichtbar, wenn Affinity gefunden wurde) |
 | Datei im Explorer zeigen | `Strg+L` |
 
@@ -69,7 +71,7 @@ Die Vorschauleiste, Navigation und Info-Leiste blenden nach ca. 2 s ohne Mausbew
 | WebP, AVIF, HEIC/HEIF, JXL, PSD | Magick.NET (unabhängig von Store-Codecs), Fallback WIC |
 | SVG | SharpVectors, wird mit 2048 px Kantenlänge gerendert |
 | EPS | Magick.NET (volle Auflösung, **benötigt Ghostscript** – Menü → „Ghostscript installieren …“ startet `winget install ArtifexSoftware.GhostScript`, Magick.NET findet es danach automatisch); ohne Ghostscript eingebettete TIFF-/EPSI-Vorschau (Hinweis wird angezeigt) |
-| RAW (alle von LibRaw gelesenen Endungen: ORF, RAF, ARW, NEF, CR2, CR3, CRW, DNG, RW2, PEF, X3F, RAW, 3FR, ARI, BAY, CS1, DCR, DCS, DRF, ERF, FFF, GPR, IIQ, K25, KDC, MDC, MEF, MOS, MRW, NRW, PXN, RWL, SR2, SRF, SRW) | 1) Windows-RAW-Codec („RAW-Bilderweiterung“), 2) LibRaw 0.22.3 (`libraw.dll` ist enthalten → echtes Entwickeln des Rohbilds), 3) Magick, 4) größtes eingebettetes JPEG der Datei (Hinweis wird angezeigt) |
+| RAW (alle von LibRaw gelesenen Endungen: ORF, RAF, ARW, NEF, CR2, CR3, CRW, DNG, RW2, PEF, X3F, RAW, 3FR, ARI, BAY, CS1, DCR, DCS, DRF, ERF, FFF, GPR, IIQ, K25, KDC, MDC, MEF, MOS, MRW, NRW, PXN, RWL, SR2, SRF, SRW) | 1) LibRaw 0.22.3 (`libraw.dll` ist enthalten → echtes Entwickeln des Rohbilds in 16 Bit), 2) Windows-RAW-Codec („RAW-Bilderweiterung“), 3) Magick, 4) größtes eingebettetes JPEG der Datei (Hinweis wird angezeigt) |
 | Weitere Pixelformate: TGA, DDS, EXR, HDR, PFM, JPEG 2000 (JP2/J2K/J2C/JPC), PBM/PGM/PPM/PNM/PAM, WBMP, XBM/XPM/XWD, PCX/DCX, SGI, Sun, PICT, QOI, FITS, DICOM, XCF (GIMP, zusammengefügt), DPX, Cineon, MIFF, MTV, OTB, Palm, PGX, PSB | Magick.NET zuerst, Fallback WIC |
 | DIB, RLE (Windows-Bitmap), CUR, JPEG XR (JXR/WDP/HDP) | Windows WIC, Fallback Magick.NET (JPEG XR nur über den Windows-Codec) |
 | EMF, WMF | Magick.NET (Windows-GDI) |
@@ -98,7 +100,7 @@ Die Vorschauleiste, Navigation und Info-Leiste blenden nach ca. 2 s ohne Mausbew
 
 ## Installer
 
-`installer\build-installer.ps1` (PowerShell, im Projektordner) veröffentlicht beide Projekte und erzeugt mit Inno Setup `installer\Output\LuxoraView-Setup-1.20.exe`. Der Installer bietet Komponenten zur Auswahl der Dateitypen (Standard, animiert, modern, Vektor/PSD, Affinity, RAW), den Miniatur-Provider, optional Ghostscript und das Öffnen der Windows-Standard-Apps. **Standard setzen:** Endungen ohne bisherige Zuordnung übernimmt LuxoraView direkt; bei Endungen mit bestehender Zuordnung (z. B. JPG, PNG) erlaubt Windows das nur über den Benutzer – dafür öffnet der Installer am Ende „Standard-Apps“. Der Installer ist ungetestet.
+`installer\build-installer.ps1` (PowerShell, im Projektordner) veröffentlicht beide Projekte und erzeugt mit Inno Setup `installer\Output\LuxoraView-Setup-1.33.exe`. Der Installer bietet Komponenten zur Auswahl der Dateitypen (Standard, animiert, modern, Vektor/PSD, Affinity, RAW), den Miniatur-Provider, optional Ghostscript und das Öffnen der Windows-Standard-Apps. **Standard setzen:** Endungen ohne bisherige Zuordnung übernimmt LuxoraView direkt; bei Endungen mit bestehender Zuordnung (z. B. JPG, PNG) erlaubt Windows das nur über den Benutzer – dafür öffnet der Installer am Ende „Standard-Apps“. Der Installer ist ungetestet.
 
 ## Lizenz und Änderungsprotokoll
 

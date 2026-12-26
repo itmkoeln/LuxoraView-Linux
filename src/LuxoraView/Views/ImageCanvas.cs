@@ -215,6 +215,25 @@ public sealed class ImageCanvas : Grid
         if (_fit) FitToWindow(); else { Clamp(); Apply(); }
     }
 
+    /// <summary>Ansicht auflösungsunabhängig: Zoom als „DIP pro Bildbreite“ und der Bildpunkt in der Mitte (Anteile 0..1) – für den Vergleich zweier Bilder.</summary>
+    public (double ZoomNorm, Point Focus) GetView()
+    {
+        if (!HasContent || ActualWidth < 1) return (1, new Point(0.5, 0.5));
+        double fx = 0.5 + (ActualWidth / 2 - _center.X) / (RW * _s);
+        double fy = 0.5 + (ActualHeight / 2 - _center.Y) / (RH * _s);
+        return (_s * RW, new Point(fx, fy));
+    }
+
+    public void SetView(double zoomNorm, Point focus)
+    {
+        if (!HasContent || ActualWidth < 1 || ActualHeight < 1) return;
+        _s = Math.Clamp(zoomNorm / RW, 0.02 / Dpi, 64.0 / Dpi);
+        _fit = false;
+        _center = new Point(ActualWidth / 2 - (focus.X - 0.5) * RW * _s, ActualHeight / 2 - (focus.Y - 0.5) * RH * _s);
+        Clamp();
+        Apply();
+    }
+
     public void ResetRotation()
     {
         _rotation = 0;

@@ -28,9 +28,12 @@ public partial class SettingsWindow : Window
         CmbPreload.SelectedIndex = Math.Clamp(s.PreloadCount, 0, 3);
         ChkWinTrans.IsChecked = s.WindowTransparency;
         SldWinOpacity.Value = Math.Round(s.WindowBackdropOpacity * 100);
-        ChkSlideFs.IsChecked = s.SlideshowStartsFullscreen;
+        ChkSlideAsk.IsChecked = s.SlideshowAsk;
+        ChkIcc.IsChecked = s.ColorManage;
         ChkHw.IsChecked = s.HardwareAcceleration;
         ChkOcl.IsChecked = s.UseOpenCl;
+        TxtThumbCache.Text = s.ThumbCacheMb.ToString();
+        UpdateThumbCacheLabel();
         TxtEditor.Text = s.EditorPath;
         LblEditor.Text = string.IsNullOrEmpty(s.EditorPath) ? Loc.T("Kein Editor gefunden – Schaltfläche bleibt ausgeblendet.") : s.EditorName;
 
@@ -101,6 +104,14 @@ public partial class SettingsWindow : Window
         }
     }
 
+    private void UpdateThumbCacheLabel() => LblThumbCache.Text = Loc.F("belegt {0:0.#} MB", ThumbCache.SizeBytes() / 1048576.0);
+
+    private void OnClearThumbCache(object sender, RoutedEventArgs e)
+    {
+        ThumbCache.Clear();
+        UpdateThumbCacheLabel();
+    }
+
     private void OnFindEditor(object sender, RoutedEventArgs e)
     {
         EditorLocator.EnsureLookup(force: true);
@@ -124,9 +135,11 @@ public partial class SettingsWindow : Window
         s.PreloadCount = Math.Max(0, CmbPreload.SelectedIndex);
         s.WindowTransparency = ChkWinTrans.IsChecked == true;
         s.WindowBackdropOpacity = SldWinOpacity.Value / 100.0;
-        s.SlideshowStartsFullscreen = ChkSlideFs.IsChecked == true;
+        s.SlideshowAsk = ChkSlideAsk.IsChecked == true;
+        s.ColorManage = ChkIcc.IsChecked == true;
         s.HardwareAcceleration = ChkHw.IsChecked == true;
         s.UseOpenCl = ChkOcl.IsChecked == true;
+        if (int.TryParse(TxtThumbCache.Text.Trim(), out var tc)) s.ThumbCacheMb = Math.Clamp(tc, 0, 20000);
         s.EditorPath = TxtEditor.Text.Trim();
         s.EditorLookupDone = true;
         if (!string.IsNullOrEmpty(s.EditorPath) && string.IsNullOrEmpty(s.EditorName))

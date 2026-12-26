@@ -13,7 +13,7 @@ public static class SingleInstance
 {
     private static Mutex? _mutex;
     private static string Id => Environment.UserDomainName + "." + Environment.UserName;
-    private static string PipeName => "LuxoraView.Pipe." + Id;
+    private static string PipeName => "LuxoraView.Pipe." + Id + "." + System.Diagnostics.Process.GetCurrentProcess().SessionId;
 
     [DllImport("user32.dll")] private static extern bool AllowSetForegroundWindow(int dwProcessId);
 
@@ -52,8 +52,14 @@ public static class SingleInstance
                     await using var server = new NamedPipeServerStream(PipeName, PipeDirection.In, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
                     await server.WaitForConnectionAsync();
                     using var r = new StreamReader(server, new UTF8Encoding(false));
-                    var text = await r.ReadToEndAsync();
-                    onPath(text.Trim());
+                    // ein Client, der sich verbindet und nichts sendet, darf den Server nicht blockieren
+                    using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+                    var sb = new StringBuilder();
+                    var buf = new char[512];
+                    int n;
+                    while (sb.Length <= 4096 && (n = await r.ReadAsync(buf.AsMemory(), cts.Token)) > 0)
+                        sb.Append(buf, 0, n);
+                    if (sb.Length <= 4096) onPath(sb.ToString().Trim());
                 }
                 catch { await Task.Delay(200); }
             }

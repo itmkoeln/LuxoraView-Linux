@@ -15,7 +15,7 @@ namespace LuxoraView.Services;
 /// </summary>
 public static class ImageLoader
 {
-    private const long MaxAnimatedPixels = 600_000_000;   // Frames × Pixel, schützt den Arbeitsspeicher
+    internal const long MaxAnimatedPixels = 600_000_000;   // Frames × Pixel, schützt den Arbeitsspeicher
 
     public static Task<LoadedImage> LoadAsync(string path, CancellationToken ct) =>
         Task.Run(() => Load(path, ct), ct);
@@ -47,8 +47,9 @@ public static class ImageLoader
                 break;
 
             case FormatKind.Raw:
-                if (TryWic(path, r, errors)) return r;
+                // LibRaw zuerst (16 Bit, einheitliche Entwicklung); Windows-Codec nur als Rückfall
                 if (LibRawDecoder.TryDecode(path, r, errors)) return r;
+                if (TryWic(path, r, errors)) return r;
                 if (TryMagick(path, r, false, errors, ct)) return r;
                 if (EmbeddedPreview.TryRaw(path, r)) return r;
                 break;
@@ -170,7 +171,7 @@ public static class ImageLoader
         try
         {
             var ext = FormatCatalog.NormalizeExt(Path.GetExtension(path));
-            var settings = new IM.MagickReadSettings();
+            var settings = MagickSafety.Settings(path);
             ApplyVectorSettings(settings, ext, 200);
 
             if (animated)
@@ -248,6 +249,16 @@ public static class ImageLoader
     public static BitmapSource? TryQuickFirstFrame(string path)
     {
         var ext = FormatCatalog.NormalizeExt(Path.GetExtension(path));
+        if (FormatCatalog.Get(path)?.Kind == FormatKind.Raw)
+        {
+            // RAW: die eingebettete Kamera-Vorschau sofort zeigen, während LibRaw entwickelt
+            try
+            {
+                var tmp = new LoadedImage { Path = path };
+                return EmbeddedPreview.TryRaw(path, tmp) ? tmp.First : null;
+            }
+            catch { return null; }
+        }
         if (ext is not ("gif" or "apng" or "webp")) return null;
         try
         {
@@ -280,7 +291,7 @@ public static class ImageLoader
                 return await Task.Run<BitmapSource?>(() =>
                 {
                     ct.ThrowIfCancellationRequested();
-                    var settings = new IM.MagickReadSettings();
+                    var settings = MagickSafety.Settings(path);
                     ApplyVectorSettings(settings, ext, Math.Clamp(200.0 * targetMaxSide / Math.Max(1, currentMaxSide), 72, 1200));
                     using var img = new IM.MagickImage(path, settings);
                     ct.ThrowIfCancellationRequested();

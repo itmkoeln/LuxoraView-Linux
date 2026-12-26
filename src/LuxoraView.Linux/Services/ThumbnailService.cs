@@ -9,8 +9,8 @@ namespace LuxoraView.Services;
 
 /// <summary>
 /// Liefert Vorschaubilder. Unter Linux wird zuerst der freedesktop-Thumbnail-Cache
-/// (~/.cache/thumbnails/{normal,large,x-large}/&lt;md5(file-URI)&gt;.png) geprüft, sonst im Hintergrund
-/// über Magick/ImageLoader erzeugt und im Speicher zwischengespeichert.
+/// (~/.cache/thumbnails/{normal,large,x-large}/&lt;md5(file-URI)&gt;.png) geprüft, danach der eigene
+/// Platten-Cache (<see cref="ThumbCache"/>), sonst im Hintergrund erzeugt und gespeichert.
 /// </summary>
 public static class ThumbnailService
 {
@@ -38,7 +38,14 @@ public static class ThumbnailService
 
             Bitmap? bmp = await Task.Run(() => FromFreedesktopCache(path, size, mtime), ct).ConfigureAwait(false);
             if (bmp == null)
-                bmp = await Task.Run(() => GenerateThumbnail(path, size, ct), ct).ConfigureAwait(false);
+            {
+                bmp = await Task.Run(() => ThumbCache.TryGet(path, size), ct).ConfigureAwait(false);
+                if (bmp == null)
+                {
+                    bmp = await Task.Run(() => GenerateThumbnail(path, size, ct), ct).ConfigureAwait(false);
+                    if (bmp != null) ThumbCache.Put(path, size, bmp);
+                }
+            }
 
             if (bmp != null)
             {
@@ -88,12 +95,25 @@ public static class ThumbnailService
 
         int target = Math.Max(64, size * 2);
 
+        // RAW: die eingebettete Kamera-Vorschau reicht für Miniaturen und ist viel schneller als das volle Entwickeln
+        if (fi?.Kind == FormatKind.Raw)
+        {
+            try
+            {
+                var quick = new LoadedImage { Path = path };
+                if (EmbeddedPreview.TryRaw(path, quick) && quick.First != null)
+                    return ImageOps.Downscale(quick.First, target);
+            }
+            catch (OperationCanceledException) { throw; }
+            catch { /* Fallback auf ImageLoader */ }
+        }
+
         // Schneller Weg über Magick Thumbnail für Standard-/Modern-Formate (liest bei JPEG/TIFF direkt kleinere Auflösungen)
         if (fi == null || fi.Kind is FormatKind.Standard or FormatKind.Modern or FormatKind.Photoshop or FormatKind.Other)
         {
             try
             {
-                var settings = new IM.MagickReadSettings();
+                var settings = MagickSafety.Settings(path);
                 var ext = FormatCatalog.NormalizeExt(Path.GetExtension(path));
                 if (ext is "jpg" or "jpeg" or "jpe" or "jfif")
                     settings.SetDefine(IM.MagickFormat.Jpeg, "size", $"{target}x{target}");

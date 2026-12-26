@@ -46,6 +46,8 @@ public partial class MainWindow : Window
         {
             Viewer.Focus();
             if (_startPath != null) await Viewer.OpenPathAsync(_startPath);
+            Viewer.RestoreInfoPanel();
+            _ = Viewer.MaybeShowTourAsync();
         };
         Closing += OnClosing;
     }

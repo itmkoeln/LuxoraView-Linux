@@ -17,7 +17,11 @@
     <ApplicationIcon>Assets\luxoraview.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <Product>LuxoraView</Product>
-    <Version>1.20.0</Version>
+    <Copyright>© 2026, Thomas Müller</Copyright>
+    <Company>Thomas Müller</Company>
+    <Version>1.33.0</Version>
+    <!-- Paketversionen sind fest eingetragen; packages.lock.json wird beim ersten Restore erzeugt und sollte eingecheckt werden. -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <NeutralLanguage>de-DE</NeutralLanguage>
     <SatelliteResourceLanguages>en;de</SatelliteResourceLanguages>
     <NoWarn>$(NoWarn);SYSLIB0014;CA1416;NETSDK1206</NoWarn>
@@ -25,14 +29,16 @@
 
   <ItemGroup>
     <!-- Breites Bildformat-Spektrum: PSD, TIFF, HEIC, AVIF, JXL, WebP (animiert), EPS (mit Ghostscript), BMP, ... -->
-    <PackageReference Include="Magick.NET-Q16-AnyCPU" Version="14.*" />
+    <PackageReference Include="Magick.NET-Q16-AnyCPU" Version="15.1.1" />
     <!-- Animiertes AVIF / WebM-Fallback: Chromium-Wiedergabe -->
-    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.*" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
     <!-- SVG -->
-    <PackageReference Include="SharpVectors.Reloaded" Version="1.8.*" />
+    <PackageReference Include="SharpVectors.Reloaded" Version="1.8.6" />
     <!-- Upload-Ziele -->
-    <PackageReference Include="FluentFTP" Version="52.*" />
-    <PackageReference Include="SSH.NET" Version="2026.*" />
+    <PackageReference Include="FluentFTP" Version="55.1.0" />
+    <PackageReference Include="Vortice.Direct3D11" Version="3.8.3" />
+    <PackageReference Include="Vortice.DXGI" Version="3.8.3" />
+    <PackageReference Include="SSH.NET" Version="2026.0.1" />
   </ItemGroup>
 
   <ItemGroup>

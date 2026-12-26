@@ -26,6 +26,8 @@ public sealed class LoadedImage
     public string? Note { get; set; }
     public bool IsPreviewOnly { get; set; }
     public bool BrowserRecommended { get; set; }
+    /// <summary>Pixel sind linear (nicht sRGB-kodiert), z. B. RAW für die HDR-Anzeige.</summary>
+    public bool IsLinear { get; set; }
 
     public bool IsVideo => VideoUri != null;
     public bool IsAnimated => Frames.Count > 1 || IsVideo;
@@ -80,6 +82,26 @@ public static class ImageOps
             for (int x = 0; x < width; x++, s += 3, d += 4)
             {
                 bgra[d] = rgb[s + 2]; bgra[d + 1] = rgb[s + 1]; bgra[d + 2] = rgb[s]; bgra[d + 3] = 255;
+            }
+        }
+        return FromBgra(bgra, width, height);
+    }
+
+    /// <summary>RGB48 (16 Bit Little-Endian je Kanal, z. B. von LibRaw) → 8-Bit-BGRA-Bitmap.</summary>
+    public static Bitmap FromRgb48(byte[] rgb48, int width, int height, int stride = 0)
+    {
+        if (stride <= 0) stride = width * 6;
+        var bgra = new byte[width * height * 4];
+        for (int y = 0; y < height; y++)
+        {
+            int s = y * stride, d = y * width * 4;
+            for (int x = 0; x < width; x++, s += 6, d += 4)
+            {
+                // High-Byte jedes Little-Endian-ushort (entspricht >> 8)
+                bgra[d]     = rgb48[s + 5];
+                bgra[d + 1] = rgb48[s + 3];
+                bgra[d + 2] = rgb48[s + 1];
+                bgra[d + 3] = 255;
             }
         }
         return FromBgra(bgra, width, height);

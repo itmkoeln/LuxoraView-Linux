@@ -68,8 +68,8 @@ public static class OcrService
             var psi = new System.Diagnostics.ProcessStartInfo("powershell.exe", $"-NoProfile -ExecutionPolicy Bypass -Command \"{cmd}\"")
             { UseShellExecute = true, Verb = "runas", WindowStyle = System.Diagnostics.ProcessWindowStyle.Normal };
             using var p = System.Diagnostics.Process.Start(psi);
-            p?.WaitForExit(15 * 60 * 1000);
-            return p != null && p.ExitCode != 0 ? $"PowerShell meldete Fehlercode {p.ExitCode} (Internetverbindung/Windows Update erforderlich)." : null;
+            if (p != null && !p.WaitForExit(15 * 60 * 1000)) return Loc.T("Installation nicht abgeschlossen (Zeitüberschreitung).");
+            return p != null && p.ExitCode != 0 ? Loc.F("PowerShell meldete Fehlercode {0} (Internetverbindung/Windows Update erforderlich).", p.ExitCode) : null;
         }
         catch (Exception ex) { return ex.Message; }
     }
