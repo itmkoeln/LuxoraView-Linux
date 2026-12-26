@@ -65,5 +65,5 @@ Weitere Details zu Flatpak, Snap, Arch-`PKGBUILD` und den Sandbox-Hinweisen steh
 
 ## Lizenz & Änderungsprotokoll
 
-- **Lizenz:** Freeware ([Lizenz.de.txt](installer/license/Lizenz.de.txt), [License.en.txt](installer/license/License.en.txt), Drittanbieter-Lizenzen in [ThirdPartyNotices.txt](installer/license/ThirdPartyNotices.txt)).
+- **Lizenz:** [MIT-Lizenz](LICENSE) (Drittanbieter-Lizenzen in [ThirdPartyNotices.txt](installer/license/ThirdPartyNotices.txt)).
 - **Änderungsprotokoll:** [CHANGELOG.de.md](CHANGELOG.de.md) / [CHANGELOG.md](CHANGELOG.md).

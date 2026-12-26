@@ -94,7 +94,7 @@ Für ARM64 entsprechend `ARCH=arm64` und `STAGE_DIR=packaging/out/stage-arm64` s
 Es liegen zwei Varianten unter `packaging/arch/` bereit:
 
 - `PKGBUILD`: baut direkt aus dem Quell-Tarball (benötigt `dotnet-sdk>=10.0` und `librsvg`).
-- `PKGBUILD-bin`: nutzt den vorab gebauten Release-Tarball `luxoraview-1.20.0-linux-{x64,arm64}.tar.gz` (empfohlen für proprietäre Freeware-Releases auf AUR als `luxoraview-bin`).
+- `PKGBUILD-bin`: nutzt den vorab gebauten Release-Tarball `luxoraview-<ver>-linux-{x64,arm64}.tar.gz` (für vorgebaute AUR-Pakete als `luxoraview-bin`).
 
 Vor jeder Veröffentlichung im AUR die Checksums aktualisieren und `.SRCINFO` neu generieren:
 

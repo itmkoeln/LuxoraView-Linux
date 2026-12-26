@@ -12,7 +12,7 @@ priority: optional
 maintainer: "Thomas Müller (itm) <support@luxoraview.de>"
 vendor: "LuxoraView"
 homepage: "http://luxoraview.de"
-license: "Proprietary (Freeware)"
+license: "MIT"
 description: |
   LuxoraView für Linux – schneller, moderner Fotoviewer im Stil von Picasa 3.9
   (Avalonia / .NET 10). Unterstützt Standardformate (JPEG, PNG, BMP, TIFF),

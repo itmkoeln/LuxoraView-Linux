@@ -2,7 +2,7 @@
 # Hinweis für AUR-Veröffentlichung:
 #   .SRCINFO vor jedem Push neu erzeugen mit:
 #     makepkg --printsrcinfo > .SRCINFO
-# Hinweis: Für proprietäre Freeware-Releases ohne öffentlichen Quellcode empfiehlt
+# Hinweis: Für vorgebaute Binärpakete ohne .NET-SDK siehe PKGBUILD-bin.
 # sich die Binärpaket-Variante `packaging/arch/PKGBUILD-bin` (Paketname `luxoraview-bin`).
 
 pkgname=luxoraview
@@ -11,7 +11,7 @@ pkgrel=1
 pkgdesc='Fast, modern photo viewer for standard, animated, RAW, PSD and Affinity images'
 arch=('x86_64' 'aarch64')
 url='http://luxoraview.de'
-license=('LicenseRef-LuxoraView-Freeware')
+license=('MIT')
 depends=(
   'libraw'
   'gcc-libs'

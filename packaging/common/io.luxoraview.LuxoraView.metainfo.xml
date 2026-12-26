@@ -2,7 +2,7 @@
 <component type="desktop-application">
   <id>io.luxoraview.LuxoraView</id>
   <metadata_license>CC0-1.0</metadata_license>
-  <project_license>LicenseRef-proprietary=http://luxoraview.de</project_license>
+  <project_license>MIT</project_license>
 
   <name>LuxoraView</name>
   <summary>Fast, modern photo viewer for standard, animated, RAW, PSD and Affinity images</summary>

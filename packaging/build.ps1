@@ -108,6 +108,7 @@ function Build-Arch([string]$TargetArch) {
     Copy-Item (Join-Path $CommonDir 'icons\hicolor\512x512\apps\io.luxoraview.LuxoraView.png')  (Join-Path $stageDir 'usr\share\icons\hicolor\512x512\apps\') -Force
 
     # Lizenzen
+    if (Test-Path (Join-Path $RootDir 'LICENSE')) { Copy-Item (Join-Path $RootDir 'LICENSE') (Join-Path $stageDir 'usr\share\licenses\luxoraview\LICENSE') -Force }
     Copy-Item (Join-Path $RootDir 'installer\license\*.txt')     (Join-Path $stageDir 'usr\share\licenses\luxoraview\') -Force
     Copy-Item (Join-Path $RootDir 'third_party\LibRaw\*')        (Join-Path $stageDir 'usr\share\licenses\luxoraview\LibRaw\') -Force
 

@@ -18,7 +18,7 @@ description: |
   Kamera-RAW über LibRaw. Bietet Diashow, Drucken (auch Kontaktabzüge),
   Scannen (SANE), OCR/Schwärzen, Metadaten entfernen und Upload (WebDAV/FTPS/SFTP).
 
-license: Proprietary
+license: MIT
 website: http://luxoraview.de
 contact: mailto:support@luxoraview.de
 grade: stable

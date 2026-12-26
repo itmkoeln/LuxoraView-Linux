@@ -145,6 +145,7 @@ build_arch() {
   generate_icons "$stage_dir/usr/share/icons/hicolor"
 
   # Lizenzen
+  [[ -f "$ROOT_DIR/LICENSE" ]] && cp -f "$ROOT_DIR/LICENSE" "$stage_dir/usr/share/licenses/luxoraview/LICENSE"
   cp -f "$ROOT_DIR/installer/license/"*.txt "$stage_dir/usr/share/licenses/luxoraview/"
   cp -f "$ROOT_DIR/third_party/LibRaw/"* "$stage_dir/usr/share/licenses/luxoraview/LibRaw/"
   ln -sf ../../share/licenses/luxoraview "$app_dir/licenses"
