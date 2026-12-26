@@ -31,6 +31,13 @@ public partial class PrintWindow : Window
         public override string ToString() => Name;
     }
 
+    public PrintWindow()
+    {
+        InitializeComponent();
+        _bmp = null!;
+        _title = "";
+    }
+
     public PrintWindow(Bitmap bmp, string title)
     {
         InitializeComponent();

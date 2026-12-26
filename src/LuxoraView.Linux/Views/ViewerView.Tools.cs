@@ -152,6 +152,9 @@ public partial class ViewerView
         try { await cb.SetTextAsync(p); ShowToast(Loc.T("Dateipfad kopiert")); } catch { }
     }
 
+    private static readonly DataFormat<byte[]> PngClipboardFormat = DataFormat.CreateBytesPlatformFormat("image/png");
+    private static readonly DataFormat<byte[]> UriListClipboardFormat = DataFormat.CreateBytesPlatformFormat("text/uri-list");
+
     public async void CopyImageToClipboard()
     {
         var bmp = GetDisplayedBitmap();
@@ -161,11 +164,13 @@ public partial class ViewerView
         {
             using var ms = new MemoryStream();
             bmp.Save(ms);
-            var data = new DataObject();
-            data.Set("image/png", ms.ToArray());
+            var item = new DataTransferItem();
+            item.Set(PngClipboardFormat, ms.ToArray());
             if (_nav.Current != null && File.Exists(_nav.Current))
-                data.Set("text/uri-list", Encoding.UTF8.GetBytes(new Uri(Path.GetFullPath(_nav.Current)).AbsoluteUri + "\r\n"));
-            await cb.SetDataObjectAsync(data);
+                item.Set(UriListClipboardFormat, Encoding.UTF8.GetBytes(new Uri(Path.GetFullPath(_nav.Current)).AbsoluteUri + "\r\n"));
+            var data = new DataTransfer();
+            data.Add(item);
+            await cb.SetDataAsync(data);
             ShowToast(Loc.T("Bild in die Zwischenablage kopiert"));
         }
         catch (Exception ex) { ShowToast(ex.Message); }

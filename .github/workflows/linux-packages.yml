@@ -31,7 +31,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Version bestimmen
         id: ver
@@ -44,7 +44,7 @@ jobs:
           fi
 
       - name: .NET 10 SDK einrichten
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
 
@@ -66,14 +66,14 @@ jobs:
             --package
 
       - name: Staging für Flatpak/Snap hochladen
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: stage-${{ matrix.arch }}
           path: packaging/out/stage-${{ matrix.arch }}
           retention-days: 7
 
       - name: Pakete & Tarball hochladen
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: packages-${{ matrix.arch }}
           path: |
@@ -98,10 +98,10 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Staging herunterladen
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: stage-${{ matrix.arch }}
           path: packaging/out/stage-${{ matrix.arch }}
@@ -126,7 +126,7 @@ jobs:
             io.luxoraview.LuxoraView
 
       - name: Flatpak hochladen
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: flatpak-${{ matrix.arch }}
           path: packaging/out/packages/*.flatpak
@@ -147,10 +147,10 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Staging herunterladen
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: stage-${{ matrix.arch }}
           path: packaging/out/stage-${{ matrix.arch }}
@@ -165,8 +165,63 @@ jobs:
         id: snap
 
       - name: Snap hochladen
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: snap-${{ matrix.arch }}
           path: ${{ steps.snap.outputs.snap }}
           retention-days: 30
+
+  release:
+    name: GitHub Release veröffentlichen
+    needs: [build-native, build-flatpak, build-snap]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Alle Paket-Artefakte herunterladen
+        uses: actions/download-artifact@v8
+        with:
+          path: release-download
+          pattern: '{packages,flatpak,snap}-*'
+          merge-multiple: true
+
+      - name: Dateien einsammeln & SHA256SUMS erzeugen
+        run: |
+          mkdir -p release-assets
+          find release-download -type f -exec mv -t release-assets {} +
+          (cd release-assets && sha256sum * > SHA256SUMS.txt)
+          ls -lh release-assets
+
+      - name: GitHub Release erstellen
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          VERSION="${TAG#v}"
+          cat <<EOF > release-notes.md
+          # LuxoraView ${VERSION} für Linux
+
+          Schneller, moderner Fotoviewer (Avalonia / .NET 10) inkl. freedesktop-Thumbnailer für PSD/PSB, Kamera-RAW, Affinity und EPS.
+
+          ## Enthaltene Pakete (\`x64\` & \`arm64\`)
+          - **Debian / Ubuntu:** \`.deb\`
+          - **Fedora / openSUSE / RHEL:** \`.rpm\`
+          - **Arch Linux:** \`.pkg.tar.zst\` (sowie \`packaging/arch/PKGBUILD\`)
+          - **Flatpak:** \`.flatpak\` (inkl. LibRaw, Ghostscript & Tesseract DE/EN)
+          - **Snap:** \`.snap\` (core24, strict)
+          - **Tarball:** \`.tar.gz\`
+          - **Prüfsummen:** \`SHA256SUMS.txt\`
+          EOF
+
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" release-assets/* --clobber
+          else
+            gh release create "${TAG}" release-assets/* \
+              --title "LuxoraView ${VERSION} (Linux)" \
+              --notes-file release-notes.md
+          fi

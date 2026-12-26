@@ -66,6 +66,8 @@ public partial class ContactSheetWindow : Window
         public override string ToString() => Label;
     }
 
+    public ContactSheetWindow() : this(Array.Empty<string>(), null) { }
+
     public ContactSheetWindow(IReadOnlyList<string> files, string? current)
     {
         InitializeComponent();
