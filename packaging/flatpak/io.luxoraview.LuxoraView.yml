@@ -83,7 +83,7 @@ modules:
   - name: ghostscript
     buildsystem: autotools
     config-opts:
-      - --with-system-libtiff
+      - --without-system-libtiff
       - --disable-cups
       - --disable-gtk
       - --without-x

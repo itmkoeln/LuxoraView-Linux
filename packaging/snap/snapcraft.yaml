@@ -71,7 +71,8 @@ parts:
         exit 1
       fi
 
-      cp -a "${STAGE_DIR}/usr" "${CRAFT_PART_INSTALL}/usr"
+      mkdir -p "${CRAFT_PART_INSTALL}/usr"
+      cp -a "${STAGE_DIR}/usr/." "${CRAFT_PART_INSTALL}/usr/"
       # Icon-Pfad in der .desktop-Datei für Snap-Launcher anpassen
       sed -i 's|^Icon=io.luxoraview.LuxoraView|Icon=${SNAP}/usr/share/icons/hicolor/scalable/apps/io.luxoraview.LuxoraView.svg|' \
         "${CRAFT_PART_INSTALL}/usr/share/applications/io.luxoraview.LuxoraView.desktop"
