@@ -1,0 +1,93 @@
+# Snapcraft-Konfiguration für LuxoraView (base: core24, strict confinement)
+# Voraussetzung: zuvor `./packaging/build.sh --arch x64` (bzw. arm64) ausführen,
+# sodass `packaging/out/stage-<arch>` befüllt ist.
+# Bauen (im Repository-Wurzelverzeichnis, nachdem diese Datei nach snap/snapcraft.yaml verlinkt
+# oder mit `snapcraft` aus einem Build-Ordner genutzt wurde):
+#   mkdir -p snap && cp packaging/snap/snapcraft.yaml snap/snapcraft.yaml
+#   snapcraft pack
+
+name: luxoraview
+base: core24
+version: '1.20.0'
+summary: Schneller, moderner Fotoviewer (JPG, PNG, GIF, WebP, AVIF, RAW, PSD, Affinity)
+description: |
+  LuxoraView ist ein schneller, moderner Fotoviewer im Stil von Picasa 3.9 –
+  rein zum Betrachten, ohne Bibliothek und ohne Bildbearbeitung. Unterstützt
+  Standardformate, animierte Bilder (GIF, APNG, WebP, HEIC/HEIF), moderne
+  Formate (AVIF, JPEG XL), SVG, EPS, PSD/PSB, Affinity-Vorschauen sowie
+  Kamera-RAW über LibRaw. Bietet Diashow, Drucken (auch Kontaktabzüge),
+  Scannen (SANE), OCR/Schwärzen, Metadaten entfernen und Upload (WebDAV/FTPS/SFTP).
+
+license: Proprietary
+website: http://luxoraview.de
+contact: mailto:support@luxoraview.de
+grade: stable
+confinement: strict
+
+platforms:
+  amd64:
+    build-on: [amd64]
+    build-for: [amd64]
+  arm64:
+    build-on: [arm64]
+    build-for: [arm64]
+
+apps:
+  luxoraview:
+    command: usr/lib/luxoraview/luxoraview
+    extensions: [gnome]
+    desktop: usr/share/applications/io.luxoraview.LuxoraView.desktop
+    environment:
+      TESSDATA_PREFIX: $SNAP/usr/share/tesseract-ocr/5/tessdata
+      DOTNET_BUNDLE_EXTRACT_BASE_DIR: $SNAP_USER_COMMON/.cache/dotnet
+    plugs:
+      - home
+      - removable-media
+      - network
+      - cups
+      - desktop
+      - desktop-legacy
+      - x11
+      - wayland
+      - opengl
+      - password-manager-service
+
+parts:
+  luxoraview:
+    plugin: dump
+    # Nutzt das vorab mit `./packaging/build.sh` erzeugte FHS-Staging-Verzeichnis.
+    # Hinweis: Bei Bedarf lässt sich statt `plugin: dump` auch `plugin: dotnet` verwenden,
+    # sobald das .NET-10-SDK im Snapcraft-Core24-Build-Container regulär verfügbar ist.
+    source: packaging/out
+    override-build: |
+      case "${CRAFT_ARCH_BUILD_FOR}" in
+        amd64) STAGE_DIR="${CRAFT_PART_SRC}/stage-x64" ;;
+        arm64) STAGE_DIR="${CRAFT_PART_SRC}/stage-arm64" ;;
+        *) echo "Nicht unterstützte Architektur: ${CRAFT_ARCH_BUILD_FOR}" >&2; exit 1 ;;
+      esac
+
+      if [ ! -d "${STAGE_DIR}/usr" ]; then
+        echo "FEHLER: ${STAGE_DIR}/usr fehlt. Bitte zuerst ./packaging/build.sh --arch <x64|arm64> ausführen." >&2
+        exit 1
+      fi
+
+      cp -a "${STAGE_DIR}/usr" "${CRAFT_PART_INSTALL}/usr"
+      # Icon-Pfad in der .desktop-Datei für Snap-Launcher anpassen
+      sed -i 's|^Icon=io.luxoraview.LuxoraView|Icon=${SNAP}/usr/share/icons/hicolor/scalable/apps/io.luxoraview.LuxoraView.svg|' \
+        "${CRAFT_PART_INSTALL}/usr/share/applications/io.luxoraview.LuxoraView.desktop"
+      sed -i 's|^Exec=luxoraview|Exec=luxoraview|' \
+        "${CRAFT_PART_INSTALL}/usr/share/applications/io.luxoraview.LuxoraView.desktop"
+      chmod 755 "${CRAFT_PART_INSTALL}/usr/lib/luxoraview/luxoraview" \
+                "${CRAFT_PART_INSTALL}/usr/lib/luxoraview/luxoraview-thumbnailer"
+    stage-packages:
+      - libraw23
+      - libgomp1
+      - libicu74
+      - ghostscript
+      - tesseract-ocr
+      - tesseract-ocr-deu
+      - tesseract-ocr-eng
+      - sane-utils
+    prime:
+      - -usr/share/doc
+      - -usr/share/man

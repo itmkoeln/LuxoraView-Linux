@@ -1,0 +1,167 @@
+# nfpm-Konfiguration für .deb, .rpm und Arch Linux (.pkg.tar.zst)
+# Aufruf (nach ./packaging/build.sh --arch x64):
+#   VERSION=1.20.0 ARCH=amd64 STAGE_DIR=packaging/out/stage-x64 \
+#     nfpm package --config packaging/nfpm/nfpm.yaml --packager deb --target packaging/out/packages/
+name: luxoraview
+arch: "${ARCH}"
+platform: linux
+version: "${VERSION}"
+version_schema: semver
+release: 1
+section: graphics
+priority: optional
+maintainer: "Thomas Müller (itm) <support@luxoraview.de>"
+vendor: "LuxoraView"
+homepage: "http://luxoraview.de"
+license: "Proprietary (Freeware)"
+description: |
+  Schneller, moderner Fotoviewer im Stil von Picasa 3.9.
+  Unterstützt Standardformate (JPEG, PNG, BMP, TIFF), animierte Bilder
+  (GIF, APNG, WebP, HEIC/HEIF), moderne Formate (AVIF, JPEG XL), Vektoren
+  (SVG, EPS), Photoshop (PSD/PSB), Affinity-Vorschauen und Kamera-RAW über
+  LibRaw – inklusive freedesktop-Thumbnailer für Dateimanager.
+
+contents:
+  # Anwendung & Thumbnailer (gemeinsame .NET-10-Laufzeit unter /usr/lib/luxoraview)
+  - src: "${STAGE_DIR}/usr/lib/luxoraview/**"
+    dst: /usr/lib/luxoraview
+    type: tree
+    file_info:
+      owner: root
+      group: root
+
+  # Ausführbare Rechte für Hauptprogramm und Thumbnailer explizit sichern
+  - src: "${STAGE_DIR}/usr/lib/luxoraview/luxoraview"
+    dst: /usr/lib/luxoraview/luxoraview
+    file_info:
+      mode: 0755
+      owner: root
+      group: root
+
+  - src: "${STAGE_DIR}/usr/lib/luxoraview/luxoraview-thumbnailer"
+    dst: /usr/lib/luxoraview/luxoraview-thumbnailer
+    file_info:
+      mode: 0755
+      owner: root
+      group: root
+
+  # Symlinks in /usr/bin und Lizenzordner neben der App
+  - src: /usr/lib/luxoraview/luxoraview
+    dst: /usr/bin/luxoraview
+    type: symlink
+
+  - src: /usr/lib/luxoraview/luxoraview-thumbnailer
+    dst: /usr/bin/luxoraview-thumbnailer
+    type: symlink
+
+  - src: /usr/share/licenses/luxoraview
+    dst: /usr/lib/luxoraview/licenses
+    type: symlink
+
+  # Desktop-Integration, AppStream, Thumbnailer, MIME, Icons, Lizenzen
+  - src: "${STAGE_DIR}/usr/share/applications/io.luxoraview.LuxoraView.desktop"
+    dst: /usr/share/applications/io.luxoraview.LuxoraView.desktop
+    file_info:
+      mode: 0644
+
+  - src: "${STAGE_DIR}/usr/share/metainfo/io.luxoraview.LuxoraView.metainfo.xml"
+    dst: /usr/share/metainfo/io.luxoraview.LuxoraView.metainfo.xml
+    file_info:
+      mode: 0644
+
+  - src: "${STAGE_DIR}/usr/share/thumbnailers/luxoraview.thumbnailer"
+    dst: /usr/share/thumbnailers/luxoraview.thumbnailer
+    file_info:
+      mode: 0644
+
+  - src: "${STAGE_DIR}/usr/share/mime/packages/io.luxoraview.LuxoraView.xml"
+    dst: /usr/share/mime/packages/io.luxoraview.LuxoraView.xml
+    file_info:
+      mode: 0644
+
+  - src: "${STAGE_DIR}/usr/share/icons/hicolor/**"
+    dst: /usr/share/icons/hicolor
+    type: tree
+
+  - src: "${STAGE_DIR}/usr/share/licenses/luxoraview/**"
+    dst: /usr/share/licenses/luxoraview
+    type: tree
+
+scripts:
+  postinstall: packaging/nfpm/scripts/postinstall.sh
+  postremove: packaging/nfpm/scripts/postremove.sh
+
+overrides:
+  deb:
+    depends:
+      - libraw23 | libraw20
+      - libgomp1
+      - libfontconfig1
+      - libice6
+      - libsm6
+      - libx11-6
+      - libxrandr2
+      - libxi6
+      - libxcursor1
+      - libicu76 | libicu74 | libicu72 | libicu70
+      - libssl3t64 | libssl3
+    recommends:
+      - ghostscript
+      - tesseract-ocr
+      - tesseract-ocr-deu
+      - sane-utils
+      - libsecret-tools
+      - xdg-utils
+    suggests:
+      - tesseract-ocr-eng
+      - tesseract-ocr-fra
+      - tesseract-ocr-spa
+      - tesseract-ocr-ita
+      - cups-client
+
+  rpm:
+    depends:
+      - LibRaw
+      - libgomp
+      - fontconfig
+      - libX11
+      - libICE
+      - libSM
+      - libXrandr
+      - libXi
+      - libXcursor
+      - libicu
+      - openssl-libs
+    recommends:
+      - ghostscript
+      - tesseract
+      - tesseract-langpack-deu
+      - sane-backends
+      - libsecret
+      - xdg-utils
+    suggests:
+      - tesseract-langpack-eng
+      - cups-client
+
+  archlinux:
+    depends:
+      - libraw
+      - gcc-libs
+      - fontconfig
+      - libx11
+      - libice
+      - libsm
+      - libxrandr
+      - libxi
+      - libxcursor
+      - icu
+      - openssl
+    suggests:
+      - "ghostscript: EPS, PDF, AI und PS in voller Auflösung rendern"
+      - "tesseract: Texterkennung (OCR) für Schwärzen"
+      - "tesseract-data-deu: Deutsche OCR-Sprachdaten"
+      - "tesseract-data-eng: Englische OCR-Sprachdaten"
+      - "sane: Dokumenten- und Fotoscannen"
+      - "libsecret: Passwörter im System-Schlüsselbund speichern"
+      - "xdg-utils: Dateien und Ordner im Dateimanager öffnen"
+      - "cups: Druckunterstützung"

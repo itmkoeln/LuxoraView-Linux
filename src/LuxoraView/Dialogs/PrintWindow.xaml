@@ -1,0 +1,62 @@
+<Window x:Class="LuxoraView.Dialogs.PrintWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Style="{StaticResource DialogWindow}" WindowStartupLocation="CenterOwner" Title="Bilder drucken" Width="900" Height="640" MinWidth="780" MinHeight="560">
+    <Grid Margin="22">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="300"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- Vorschau -->
+        <Border Grid.Row="0" Grid.Column="0" Background="{StaticResource BgBrush}" BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" Margin="0,0,16,0" Padding="18">
+            <Grid>
+                <Viewbox x:Name="PreviewBox" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <Border x:Name="PreviewHost" Background="White" BorderBrush="#55000000" BorderThickness="1">
+                        <Border.Effect>
+                            <DropShadowEffect BlurRadius="24" ShadowDepth="4" Opacity="0.45"/>
+                        </Border.Effect>
+                    </Border>
+                </Viewbox>
+                <TextBlock x:Name="LblPages" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,-14" Foreground="{StaticResource TextDimBrush}" FontSize="12"/>
+            </Grid>
+        </Border>
+
+        <!-- Optionen -->
+        <ScrollViewer Grid.Row="0" Grid.Column="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <TextBlock Text="Drucker" Margin="0,0,0,4"/>
+                <ComboBox x:Name="CmbPrinter" SelectionChanged="OnPrinterChanged"/>
+
+                <TextBlock Text="Papierformat" Margin="0,12,0,4"/>
+                <ComboBox x:Name="CmbPaper" SelectionChanged="OnOptionChanged"/>
+
+                <TextBlock Text="Qualität" Margin="0,12,0,4"/>
+                <ComboBox x:Name="CmbQuality" SelectionChanged="OnOptionChanged"/>
+
+                <TextBlock Text="Layout" Margin="0,12,0,4"/>
+                <ListBox x:Name="LstLayout" Height="190" Background="{StaticResource BgBrush}" BorderBrush="{StaticResource BorderBrushSoft}"
+                         Foreground="{StaticResource TextBrush}" SelectionChanged="OnOptionChanged"/>
+
+                <DockPanel Margin="0,12,0,0">
+                    <TextBlock Text="Anzahl der Abzüge" VerticalAlignment="Center" Width="170"/>
+                    <TextBox x:Name="TxtCopies" Width="70" HorizontalAlignment="Left" Text="1" TextChanged="OnCopiesChanged"/>
+                </DockPanel>
+                <CheckBox x:Name="ChkFill" Content="Bild an Rahmen anpassen (Bild wird zugeschnitten)" Margin="0,10,0,0" Checked="OnOptionChanged" Unchecked="OnOptionChanged"/>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Buttons -->
+        <DockPanel Grid.Row="1" Grid.ColumnSpan="2" Margin="0,16,0,0">
+            <Button DockPanel.Dock="Left" Content="Druckeroptionen …" Click="OnPrinterOptions"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="Abbrechen" IsCancel="True" Margin="0,0,8,0"/>
+                <Button x:Name="BtnPrint" Content="Drucken" IsDefault="True" Click="OnPrint"/>
+            </StackPanel>
+        </DockPanel>
+    </Grid>
+</Window>

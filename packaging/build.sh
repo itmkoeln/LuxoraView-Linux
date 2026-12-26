@@ -1,0 +1,180 @@
+#!/usr/bin/env bash
+# LuxoraView – Linux Build- und FHS-Staging-Skript (für Linux und CI)
+# Verwendung:
+#   ./packaging/build.sh [--arch x64|arm64|all] [--version 1.20.0] [--r2r] [--no-restore] [--tarball] [--package]
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+VERSION="${VERSION:-1.20.0}"
+ARCH_ARG="x64"
+READY_TO_RUN="false"
+NO_RESTORE="false"
+MAKE_TARBALL="false"
+MAKE_PACKAGES="false"
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --arch)        ARCH_ARG="$2"; shift 2 ;;
+    --version)     VERSION="$2"; shift 2 ;;
+    --r2r)         READY_TO_RUN="true"; shift ;;
+    --no-restore)  NO_RESTORE="true"; shift ;;
+    --tarball)     MAKE_TARBALL="true"; shift ;;
+    --package)     MAKE_PACKAGES="true"; shift ;;
+    -h|--help)
+      echo "Verwendung: $0 [--arch x64|arm64|all] [--version 1.20.0] [--r2r] [--no-restore] [--tarball] [--package]"
+      exit 0
+      ;;
+    *)
+      echo "Unbekannte Option: $1" >&2
+      exit 2
+      ;;
+  esac
+done
+
+export DOTNET_CLI_TELEMETRY_OPTOUT=1
+export DOTNET_NOLOGO=1
+
+APP_CSPROJ="$ROOT_DIR/src/LuxoraView.Linux/LuxoraView.Linux.csproj"
+THUMB_CSPROJ="$ROOT_DIR/src/LuxoraView.Thumbnailer/LuxoraView.Thumbnailer.csproj"
+COMMON_DIR="$ROOT_DIR/packaging/common"
+OUT_DIR="$ROOT_DIR/packaging/out"
+
+generate_icons() {
+  local icon_root="$1"
+  local svg_src="$COMMON_DIR/icons/hicolor/scalable/apps/io.luxoraview.LuxoraView.svg"
+
+  mkdir -p "$icon_root/scalable/apps"
+  cp -f "$svg_src" "$icon_root/scalable/apps/io.luxoraview.LuxoraView.svg"
+
+  local sizes=(16 24 32 48 64 128 256 512)
+  if command -v rsvg-convert >/dev/null 2>&1; then
+    echo "  -> Erzeuge PNG-Icons (16..512) mit rsvg-convert ..."
+    for s in "${sizes[@]}"; do
+      mkdir -p "$icon_root/${s}x${s}/apps"
+      rsvg-convert -w "$s" -h "$s" "$svg_src" -o "$icon_root/${s}x${s}/apps/io.luxoraview.LuxoraView.png"
+    done
+  elif command -v magick >/dev/null 2>&1; then
+    echo "  -> Erzeuge PNG-Icons (16..512) mit ImageMagick (magick) ..."
+    for s in "${sizes[@]}"; do
+      mkdir -p "$icon_root/${s}x${s}/apps"
+      magick -background none "$svg_src" -resize "${s}x${s}" "$icon_root/${s}x${s}/apps/io.luxoraview.LuxoraView.png"
+    done
+  else
+    echo "  -> Hinweis: weder rsvg-convert noch magick gefunden – nutze vorhandene PNGs (64, 512) + SVG."
+    for s in 64 512; do
+      if [[ -f "$COMMON_DIR/icons/hicolor/${s}x${s}/apps/io.luxoraview.LuxoraView.png" ]]; then
+        mkdir -p "$icon_root/${s}x${s}/apps"
+        cp -f "$COMMON_DIR/icons/hicolor/${s}x${s}/apps/io.luxoraview.LuxoraView.png" \
+              "$icon_root/${s}x${s}/apps/io.luxoraview.LuxoraView.png"
+      fi
+    done
+  fi
+}
+
+build_arch() {
+  local arch="$1"
+  local rid="linux-$arch"
+  local nfpm_arch
+  case "$arch" in
+    x64)   nfpm_arch="amd64" ;;
+    arm64) nfpm_arch="arm64" ;;
+    *) echo "Nicht unterstützte Architektur: $arch" >&2; exit 2 ;;
+  esac
+
+  local stage_dir="$OUT_DIR/stage-$arch"
+  local app_dir="$stage_dir/usr/lib/luxoraview"
+  local thumb_tmp="$OUT_DIR/tmp-thumb-$arch"
+
+  echo "=== Baue LuxoraView $VERSION für $rid ==="
+  rm -rf "$stage_dir" "$thumb_tmp"
+  mkdir -p \
+    "$app_dir" \
+    "$stage_dir/usr/bin" \
+    "$stage_dir/usr/share/applications" \
+    "$stage_dir/usr/share/metainfo" \
+    "$stage_dir/usr/share/icons/hicolor" \
+    "$stage_dir/usr/share/thumbnailers" \
+    "$stage_dir/usr/share/mime/packages" \
+    "$stage_dir/usr/share/licenses/luxoraview/LibRaw"
+
+  local restore_flag=()
+  if [[ "$NO_RESTORE" == "true" ]]; then
+    restore_flag+=(--no-restore)
+  fi
+
+  local publish_args=(
+    -c Release
+    -r "$rid"
+    --self-contained true
+    -p:PublishSingleFile=false
+    -p:PublishTrimmed=false
+    -p:PublishReadyToRun="$READY_TO_RUN"
+    -p:DebugType=none
+    -p:DebugSymbols=false
+    -p:Version="$VERSION"
+  )
+
+  echo "  -> dotnet publish LuxoraView.Linux ($rid) ..."
+  dotnet publish "$APP_CSPROJ" "${restore_flag[@]}" "${publish_args[@]}" -o "$app_dir"
+
+  echo "  -> dotnet publish LuxoraView.Thumbnailer ($rid) ..."
+  dotnet publish "$THUMB_CSPROJ" "${restore_flag[@]}" "${publish_args[@]}" -o "$thumb_tmp"
+
+  # Gemeinsame .NET-Runtime nutzen: fehlende Dateien + Thumbnailer-Artefakte in /usr/lib/luxoraview übernehmen
+  cp -rn "$thumb_tmp"/* "$app_dir"/ 2>/dev/null || true
+  cp -f "$thumb_tmp"/luxoraview-thumbnailer* "$app_dir"/
+  rm -rf "$thumb_tmp"
+
+  chmod 755 "$app_dir/luxoraview" "$app_dir/luxoraview-thumbnailer"
+
+  # Symlinks in /usr/bin
+  ln -sf ../lib/luxoraview/luxoraview "$stage_dir/usr/bin/luxoraview"
+  ln -sf ../lib/luxoraview/luxoraview-thumbnailer "$stage_dir/usr/bin/luxoraview-thumbnailer"
+
+  # Desktop-Integration
+  cp -f "$COMMON_DIR/io.luxoraview.LuxoraView.desktop" "$stage_dir/usr/share/applications/"
+  cp -f "$COMMON_DIR/io.luxoraview.LuxoraView.metainfo.xml" "$stage_dir/usr/share/metainfo/"
+  cp -f "$COMMON_DIR/luxoraview.thumbnailer" "$stage_dir/usr/share/thumbnailers/"
+  cp -f "$COMMON_DIR/io.luxoraview.LuxoraView.xml" "$stage_dir/usr/share/mime/packages/"
+
+  # Icons
+  generate_icons "$stage_dir/usr/share/icons/hicolor"
+
+  # Lizenzen
+  cp -f "$ROOT_DIR/installer/license/"*.txt "$stage_dir/usr/share/licenses/luxoraview/"
+  cp -f "$ROOT_DIR/third_party/LibRaw/"* "$stage_dir/usr/share/licenses/luxoraview/LibRaw/"
+  ln -sf ../../share/licenses/luxoraview "$app_dir/licenses"
+
+  echo "  -> Staging fertig: $stage_dir"
+
+  if [[ "$MAKE_TARBALL" == "true" ]]; then
+    local tarball="$OUT_DIR/luxoraview-${VERSION}-linux-${arch}.tar.gz"
+    echo "  -> Erzeuge Release-Tarball: $tarball"
+    tar -C "$stage_dir" -czf "$tarball" usr
+  fi
+
+  if [[ "$MAKE_PACKAGES" == "true" ]]; then
+    if ! command -v nfpm >/dev/null 2>&1; then
+      echo "FEHLER: nfpm ist nicht installiert (https://nfpm.goreleaser.com/)." >&2
+      exit 1
+    fi
+    mkdir -p "$OUT_DIR/packages"
+    for fmt in deb rpm archlinux; do
+      echo "  -> Erzeuge $fmt-Paket ($nfpm_arch) mit nfpm ..."
+      VERSION="$VERSION" ARCH="$nfpm_arch" STAGE_DIR="$stage_dir" \
+        nfpm package \
+          --config "$ROOT_DIR/packaging/nfpm/nfpm.yaml" \
+          --packager "$fmt" \
+          --target "$OUT_DIR/packages/"
+    done
+  fi
+}
+
+case "$ARCH_ARG" in
+  x64)   build_arch x64 ;;
+  arm64) build_arch arm64 ;;
+  all)   build_arch x64; build_arch arm64 ;;
+  *) echo "Ungültige Architektur: $ARCH_ARG (erwartet: x64, arm64, all)" >&2; exit 2 ;;
+esac
+
+echo "=== Fertig ==="

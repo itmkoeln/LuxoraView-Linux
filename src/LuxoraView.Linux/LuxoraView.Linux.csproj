@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- LuxoraView für Linux (Avalonia). Die WPF-Version unter src/LuxoraView bleibt die Windows-Ausgabe. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssemblyName>luxoraview</AssemblyName>
+    <RootNamespace>LuxoraView</RootNamespace>
+    <Product>LuxoraView</Product>
+    <Version>1.20.0</Version>
+    <ApplicationIcon>Assets\luxoraview.ico</ApplicationIcon>
+    <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <SatelliteResourceLanguages>en;de</SatelliteResourceLanguages>
+    <NoWarn>$(NoWarn);CA1416;SYSLIB0014</NoWarn>
+    <!-- Standard: Linux x64; arm64 per -r linux-arm64 -->
+    <RuntimeIdentifiers>linux-x64;linux-arm64</RuntimeIdentifiers>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="11.3.*" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.*" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.*" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="11.3.*" />
+    <PackageReference Include="Svg.Controls.Skia.Avalonia" Version="11.3.*" />
+    <PackageReference Include="FluentIcons.Avalonia" Version="2.0.321" />
+    <PackageReference Include="Magick.NET-Q16-AnyCPU" Version="14.*" />
+    <PackageReference Include="FluentFTP" Version="52.*" />
+    <PackageReference Include="SSH.NET" Version="2026.*" />
+    <PackageReference Include="Tmds.DBus.Protocol" Version="0.*" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AvaloniaResource Include="Assets\**" />
+  </ItemGroup>
+
+  <!-- Gemeinsam genutzter, plattformneutraler Code aus der WPF-Version (verlinkt, nicht kopiert) -->
+  <ItemGroup>
+    <Compile Include="..\LuxoraView\Services\LocTable.cs" Link="Shared\LocTable.cs" />
+    <Compile Include="..\LuxoraView\Services\FormatCatalog.cs" Link="Shared\FormatCatalog.cs" />
+    <Compile Include="..\LuxoraView\Services\HeifSequence.cs" Link="Shared\HeifSequence.cs" />
+    <Compile Include="..\LuxoraView\Services\MetadataStripper.cs" Link="Shared\MetadataStripper.cs" />
+    <Compile Include="..\LuxoraView\Services\TransferService.cs" Link="Shared\TransferService.cs" />
+  </ItemGroup>
+
+</Project>

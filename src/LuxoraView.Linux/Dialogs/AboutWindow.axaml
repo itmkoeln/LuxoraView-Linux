@@ -1,0 +1,76 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="LuxoraView.Dialogs.AboutWindow"
+        WindowStartupLocation="CenterOwner"
+        Title="Über LuxoraView"
+        Width="580" Height="700"
+        CanResize="False"
+        Background="#FF1D1F26">
+    <Grid RowDefinitions="Auto,*,Auto">
+        <!-- Kopf mit Logo -->
+        <Border Grid.Row="0" Padding="24,28,24,22">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                    <GradientStop Color="#FF2A3350" Offset="0"/>
+                    <GradientStop Color="#FF181A21" Offset="1"/>
+                </LinearGradientBrush>
+            </Border.Background>
+            <StackPanel HorizontalAlignment="Center">
+                <Grid Width="110" Height="110" HorizontalAlignment="Center">
+                    <Ellipse Width="110" Height="110">
+                        <Ellipse.Fill>
+                            <RadialGradientBrush>
+                                <GradientStop Color="#665B8CFF" Offset="0"/>
+                                <GradientStop Color="#00000000" Offset="1"/>
+                            </RadialGradientBrush>
+                        </Ellipse.Fill>
+                    </Ellipse>
+                    <Image Source="avares://luxoraview/Assets/logo.png" Width="92" Height="92"
+                           RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                </Grid>
+                <TextBlock Text="LuxoraView" FontSize="30" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,10,0,0"/>
+                <TextBlock x:Name="LblVersion" FontSize="13" Foreground="#FF9AA0B2" HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                <TextBlock Text="Schneller, moderner Fotoviewer für Linux" FontSize="13" HorizontalAlignment="Center"
+                           Margin="0,10,0,0" TextWrapping="Wrap" TextAlignment="Center"/>
+            </StackPanel>
+        </Border>
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="24,18,24,8">
+                <TextBlock Text="Nur Viewer – keine Bibliothek, keine Bildbearbeitung. Zum Bearbeiten übergibt LuxoraView die Datei an ein externes Bildbearbeitungsprogramm."
+                           Foreground="#FF9AA0B2" TextWrapping="Wrap"/>
+
+                <TextBlock Text="Unterstützte Formate" FontSize="14" FontWeight="SemiBold" Margin="0,18,0,8"/>
+                <WrapPanel x:Name="Chips"/>
+
+                <TextBlock Text="Funktionen" FontSize="14" FontWeight="SemiBold" Margin="0,18,0,8"/>
+                <WrapPanel x:Name="Features"/>
+
+                <TextBlock Text="Verwendete Komponenten" FontSize="14" FontWeight="SemiBold" Margin="0,18,0,8"/>
+                <ItemsControl x:Name="Credits">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid ColumnDefinitions="195,*" Margin="0,3">
+                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+                                <TextBlock Grid.Column="1" Text="{Binding Info}" Foreground="#FF9AA0B2" TextWrapping="Wrap"/>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <TextBlock x:Name="LblSystem" Foreground="#FF9AA0B2" FontSize="12" Margin="0,18,0,0" TextWrapping="Wrap"/>
+                <TextBlock Text="Alle Marken gehören ihren jeweiligen Inhabern. LuxoraView ist ein unabhängiges Projekt."
+                           Foreground="#FF9AA0B2" FontSize="11" Margin="0,8,0,0" TextWrapping="Wrap"/>
+            </StackPanel>
+        </ScrollViewer>
+
+        <DockPanel Grid.Row="2" Margin="24,12,24,20">
+            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="8">
+                <Button Content="Lizenzen" Click="OnLicenses"/>
+                <Button Content="Versionsinfo kopieren" Click="OnCopyInfo"/>
+            </StackPanel>
+            <Button Content="Schließen" IsDefault="True" IsCancel="True" HorizontalAlignment="Right"
+                    Classes="accent" Click="OnClose"/>
+        </DockPanel>
+    </Grid>
+</Window>

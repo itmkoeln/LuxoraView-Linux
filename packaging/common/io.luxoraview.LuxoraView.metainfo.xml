@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.luxoraview.LuxoraView</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>LicenseRef-proprietary=http://luxoraview.de</project_license>
+
+  <name>LuxoraView</name>
+  <summary>Fast, modern photo viewer for standard, animated, RAW, PSD and Affinity images</summary>
+  <summary xml:lang="de">Schneller, moderner Fotoviewer für Standard-, animierte, RAW-, PSD- und Affinity-Bilder</summary>
+
+  <developer id="de.luxoraview">
+    <name>Thomas Müller (itm)</name>
+  </developer>
+
+  <description>
+    <p>
+      LuxoraView is a fast, modern photo viewer inspired by Picasa 3.9 – focused purely on viewing,
+      without a heavy library or built-in editor. It supports standard formats (JPEG, PNG, BMP, TIFF),
+      animated images (GIF, APNG, WebP, HEIC/HEIF sequences), modern formats (AVIF, JPEG XL),
+      vector graphics (SVG, EPS), Photoshop (PSD/PSB), Affinity previews, and camera RAW files via LibRaw.
+    </p>
+    <p xml:lang="de">
+      LuxoraView ist ein schneller, moderner Fotoviewer im Stil von Picasa 3.9 – rein zum Betrachten,
+      ohne Bibliothek und ohne überladene Bildbearbeitung. Unterstützt werden Standardformate
+      (JPEG, PNG, BMP, TIFF), animierte Bilder (GIF, APNG, WebP, HEIC/HEIF-Sequenzen), moderne
+      Formate (AVIF, JPEG XL), Vektorgrafiken (SVG, EPS), Photoshop (PSD/PSB), Affinity-Vorschauen
+      sowie Kamera-RAW-Dateien über LibRaw.
+    </p>
+    <ul>
+      <li>Smooth mouse-wheel zoom, panning, filmstrip with auto-hide, and semi-transparent fullscreen mode</li>
+      <li>Slideshow, preloading of neighbouring images, lossless metadata stripping and rotation saving</li>
+      <li>Printing (single photo and contact sheets up to 35 images per page), scanning (SANE), OCR and redaction</li>
+      <li>E-mail drafts and upload to local folders, WebDAV, FTPS and SFTP (with host-key pinning)</li>
+    </ul>
+    <ul xml:lang="de">
+      <li>Flüssiger Mausrad-Zoom, Verschieben, Vorschauleiste mit Auto-Fade und halbtransparenter Vollbildmodus</li>
+      <li>Diashow, Vorladen von Nachbarbildern, verlustfreies Entfernen von Metadaten und Speichern der Drehung</li>
+      <li>Drucken (Einzelbild und Kontaktabzug bis 35 Bilder pro Seite), Scannen (SANE), Texterkennung (OCR) und Schwärzen</li>
+      <li>E-Mail-Entwürfe sowie Hochladen in Ordner, WebDAV, FTPS und SFTP (mit Hostkey-Pinning)</li>
+    </ul>
+  </description>
+
+  <launchable type="desktop-id">io.luxoraview.LuxoraView.desktop</launchable>
+
+  <provides>
+    <binary>luxoraview</binary>
+    <binary>luxoraview-thumbnailer</binary>
+  </provides>
+
+  <url type="homepage">http://luxoraview.de</url>
+  <url type="contact">mailto:support@luxoraview.de</url>
+
+  <!-- Hinweis: Platzhalter-Screenshots vor der Veröffentlichung (z. B. Flathub) durch echte Linux-Screenshots ersetzen -->
+  <screenshots>
+    <screenshot type="default">
+      <caption>Main viewer window with filmstrip and info bar</caption>
+      <caption xml:lang="de">Hauptansicht mit Vorschauleiste und Infoleiste</caption>
+      <image>https://luxoraview.de/screenshots/luxoraview-linux-main.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Semi-transparent fullscreen mode</caption>
+      <caption xml:lang="de">Halbtransparenter Vollbildmodus</caption>
+      <image>https://luxoraview.de/screenshots/luxoraview-linux-fullscreen.png</image>
+    </screenshot>
+  </screenshots>
+
+  <categories>
+    <category>Graphics</category>
+    <category>Viewer</category>
+    <category>Photography</category>
+  </categories>
+
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </supports>
+
+  <requires>
+    <display_length compare="ge">768</display_length>
+  </requires>
+
+  <content_rating type="oars-1.1" />
+
+  <releases>
+    <release version="1.20.0" date="2026-04-01">
+      <description>
+        <p>Contact details added (website luxoraview.de and support@luxoraview.de) and Linux port packaging.</p>
+        <p xml:lang="de">Kontaktdaten eingetragen (Webseite luxoraview.de und E-Mail support@luxoraview.de) sowie Linux-Paketierung.</p>
+      </description>
+    </release>
+    <release version="1.19.0" date="2026-03-15">
+      <description>
+        <p>License agreement and third-party notices bundled; bilingual changelog and website.</p>
+        <p xml:lang="de">Lizenzvertrag und Drittanbieter-Lizenzen (ThirdPartyNotices) mitgeliefert; zweisprachiges Änderungsprotokoll.</p>
+      </description>
+    </release>
+  </releases>
+</component>

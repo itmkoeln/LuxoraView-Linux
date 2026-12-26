@@ -1,0 +1,60 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <Platforms>x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <AssemblyName>LuxoraView</AssemblyName>
+    <RootNamespace>LuxoraView</RootNamespace>
+    <ApplicationIcon>Assets\luxoraview.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Product>LuxoraView</Product>
+    <Version>1.20.0</Version>
+    <NeutralLanguage>de-DE</NeutralLanguage>
+    <SatelliteResourceLanguages>en;de</SatelliteResourceLanguages>
+    <NoWarn>$(NoWarn);SYSLIB0014;CA1416;NETSDK1206</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Breites Bildformat-Spektrum: PSD, TIFF, HEIC, AVIF, JXL, WebP (animiert), EPS (mit Ghostscript), BMP, ... -->
+    <PackageReference Include="Magick.NET-Q16-AnyCPU" Version="14.*" />
+    <!-- Animiertes AVIF / WebM-Fallback: Chromium-Wiedergabe -->
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.*" />
+    <!-- SVG -->
+    <PackageReference Include="SharpVectors.Reloaded" Version="1.8.*" />
+    <!-- Upload-Ziele -->
+    <PackageReference Include="FluentFTP" Version="52.*" />
+    <PackageReference Include="SSH.NET" Version="2026.*" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\logo.png" />
+    <Resource Include="Assets\logo64.png" />
+    <Resource Include="Assets\luxoraview.ico" />
+  </ItemGroup>
+
+  <!-- LibRaw 0.22.3 (x64, LGPL/CDDL) neben die EXE kopieren -->
+  <ItemGroup>
+    <None Include="Native\libraw.dll" Link="libraw.dll" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- Miniatur-Provider mitbauen und neben die EXE kopieren -->
+  <ItemGroup>
+    <ProjectReference Include="..\LuxoraView.Thumbs\LuxoraView.Thumbs.csproj" ReferenceOutputAssembly="false" Private="false" />
+  </ItemGroup>
+  <Target Name="CopyThumbsProvider" AfterTargets="Build">
+    <ItemGroup>
+      <ThumbsFiles Include="..\LuxoraView.Thumbs\bin\**\$(Configuration)\**\LuxoraView.Thumbs.*" Exclude="**\*.pdb" />
+    </ItemGroup>
+    <Copy SourceFiles="@(ThumbsFiles)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" ContinueOnError="true" />
+  </Target>
+
+</Project>

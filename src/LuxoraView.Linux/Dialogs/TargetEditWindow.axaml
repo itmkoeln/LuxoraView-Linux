@@ -1,0 +1,70 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="LuxoraView.Dialogs.TargetEditWindow"
+        WindowStartupLocation="CenterOwner"
+        Title="Ziel bearbeiten"
+        Width="560"
+        SizeToContent="Height"
+        CanResize="False"
+        Background="#FF1D1F26">
+    <StackPanel Margin="22">
+        <TextBlock Text="Name" Margin="0,0,0,3" Foreground="#FF9AA0B2"/>
+        <TextBox x:Name="TxtName"/>
+
+        <TextBlock Text="Art des Ziels" Margin="0,12,0,3" Foreground="#FF9AA0B2"/>
+        <ComboBox x:Name="CmbKind" HorizontalAlignment="Stretch" SelectionChanged="OnKindChanged">
+            <ComboBoxItem Content="Ordner / Netzlaufwerk (z. B. Sync-Ordner von Resilio, pCloud, Nextcloud)"/>
+            <ComboBoxItem Content="WebDAV (z. B. Nextcloud)"/>
+            <ComboBoxItem Content="FTPS (FTP über TLS)"/>
+            <ComboBoxItem Content="SFTP (SSH)"/>
+        </ComboBox>
+
+        <TextBlock x:Name="LblLocation" Text="Ordner" Margin="0,12,0,3" Foreground="#FF9AA0B2"/>
+        <DockPanel>
+            <Button x:Name="BtnBrowse" DockPanel.Dock="Right" Content="…" MinWidth="40" Margin="6,0,0,0" Click="OnBrowse"/>
+            <TextBox x:Name="TxtLocation"/>
+        </DockPanel>
+
+        <StackPanel x:Name="PnlRemote">
+            <Grid ColumnDefinitions="*,120" Margin="0,12,0,0">
+                <StackPanel Margin="0,0,10,0">
+                    <TextBlock Text="Zielverzeichnis auf dem Server" Margin="0,0,0,3" Foreground="#FF9AA0B2"/>
+                    <TextBox x:Name="TxtRemoteDir" Text="/Fotos"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1" x:Name="PnlPort">
+                    <TextBlock Text="Port (0 = Standard)" Margin="0,0,0,3" Foreground="#FF9AA0B2"/>
+                    <TextBox x:Name="TxtPort" Text="0"/>
+                </StackPanel>
+            </Grid>
+            <Grid ColumnDefinitions="*,*" Margin="0,12,0,0">
+                <StackPanel Margin="0,0,5,0">
+                    <TextBlock Text="Benutzer" Margin="0,0,0,3" Foreground="#FF9AA0B2"/>
+                    <TextBox x:Name="TxtUser"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Margin="5,0,0,0">
+                    <TextBlock x:Name="LblPassword" Text="Kennwort (verschlüsselt gespeichert)" Margin="0,0,0,3" Foreground="#FF9AA0B2"/>
+                    <TextBox x:Name="PwdBox" PasswordChar="•"/>
+                </StackPanel>
+            </Grid>
+            <StackPanel x:Name="PnlKey" Margin="0,12,0,0">
+                <TextBlock Text="SSH-Schlüsseldatei (optional; Kennwortfeld = Passphrase)" Margin="0,0,0,3" Foreground="#FF9AA0B2"/>
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="…" MinWidth="40" Margin="6,0,0,0" Click="OnBrowseKey"/>
+                    <TextBox x:Name="TxtKey"/>
+                </DockPanel>
+            </StackPanel>
+            <CheckBox x:Name="ChkImplicit" Content="Implizites FTPS (Port 990)" Margin="0,10,0,0"/>
+            <CheckBox x:Name="ChkCert" Content="Zertifikatsfehler akzeptieren (selbstsignierte Zertifikate – unsicherer)"/>
+        </StackPanel>
+
+        <CheckBox x:Name="ChkOverwrite" Content="Vorhandene Dateien überschreiben (sonst wird „Name (2)“ angelegt)" Margin="0,12,0,0"/>
+
+        <TextBlock x:Name="LblTest" Margin="0,12,0,0" TextWrapping="Wrap" Foreground="#FF9AA0B2"/>
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,16,0,0">
+            <Button Content="Verbindung testen" Click="OnTest"/>
+            <Button Content="Abbrechen" IsCancel="True" Click="OnCancel"/>
+            <Button Content="Speichern" IsDefault="True" Classes="accent" Click="OnSave"/>
+        </StackPanel>
+    </StackPanel>
+</Window>

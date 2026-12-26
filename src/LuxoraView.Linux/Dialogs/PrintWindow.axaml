@@ -1,0 +1,65 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="LuxoraView.Dialogs.PrintWindow"
+        WindowStartupLocation="CenterOwner"
+        Title="Bilder drucken"
+        Width="920" Height="660" MinWidth="780" MinHeight="560">
+    <Grid Margin="22" RowDefinitions="*,Auto" ColumnDefinitions="*,310">
+
+        <!-- Vorschau -->
+        <Border Grid.Row="0" Grid.Column="0" Background="#14151A" BorderBrush="#33FFFFFF" BorderThickness="1" CornerRadius="4" Margin="0,0,16,0" Padding="18">
+            <Grid RowDefinitions="*,Auto">
+                <Border x:Name="PreviewFrame" Grid.Row="0" HorizontalAlignment="Center" VerticalAlignment="Center"
+                        Background="White" BorderBrush="#55000000" BorderThickness="1"
+                        BoxShadow="0 4 24 0 #73000000" IsVisible="False">
+                    <Image x:Name="PreviewImage" Stretch="Uniform"/>
+                </Border>
+                <TextBlock x:Name="LblPages" Grid.Row="1" HorizontalAlignment="Center" Margin="0,12,0,0"
+                           Foreground="#9AA0B2" FontSize="12" TextWrapping="Wrap" TextAlignment="Center"/>
+            </Grid>
+        </Border>
+
+        <!-- Optionen -->
+        <ScrollViewer x:Name="OptionsPanel" Grid.Row="0" Grid.Column="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel Spacing="4">
+                <TextBlock Text="Drucker"/>
+                <ComboBox x:Name="CmbPrinter" HorizontalAlignment="Stretch" SelectionChanged="OnPrinterChanged"/>
+
+                <TextBlock Text="Papierformat" Margin="0,8,0,0"/>
+                <ComboBox x:Name="CmbPaper" HorizontalAlignment="Stretch" SelectionChanged="OnOptionChanged"/>
+
+                <TextBlock x:Name="LblQuality" Text="Qualität" Margin="0,8,0,0"/>
+                <ComboBox x:Name="CmbQuality" HorizontalAlignment="Stretch" SelectionChanged="OnOptionChanged"/>
+
+                <TextBlock x:Name="LblColor" Text="Farbmodus" Margin="0,8,0,0" IsVisible="False"/>
+                <ComboBox x:Name="CmbColor" HorizontalAlignment="Stretch" IsVisible="False" SelectionChanged="OnOptionChanged"/>
+
+                <TextBlock x:Name="LblDuplex" Text="Beidseitig" Margin="0,8,0,0" IsVisible="False"/>
+                <ComboBox x:Name="CmbDuplex" HorizontalAlignment="Stretch" IsVisible="False" SelectionChanged="OnOptionChanged"/>
+
+                <TextBlock Text="Layout" Margin="0,8,0,0"/>
+                <ListBox x:Name="LstLayout" Height="190" Background="#14151A" BorderBrush="#33FFFFFF" BorderThickness="1"
+                         SelectionChanged="OnOptionChanged"/>
+
+                <DockPanel Margin="0,10,0,0">
+                    <TextBlock Text="Anzahl der Abzüge" VerticalAlignment="Center" Width="170"/>
+                    <TextBox x:Name="TxtCopies" Width="76" HorizontalAlignment="Left" Text="1" TextChanged="OnCopiesChanged"/>
+                </DockPanel>
+                <CheckBox x:Name="ChkFill" Content="Bild an Rahmen anpassen (Bild wird zugeschnitten)"
+                          Margin="0,8,0,0" IsCheckedChanged="OnOptionChanged"/>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Buttons -->
+        <DockPanel Grid.Row="1" Grid.ColumnSpan="2" Margin="0,16,0,0">
+            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="8">
+                <Button x:Name="BtnPrinterOptions" Content="Druckeroptionen …" Click="OnPrinterOptions"/>
+                <Button x:Name="BtnSavePdf" Content="Als PDF speichern …" Click="OnSavePdf"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                <Button Content="Abbrechen" IsCancel="True" Click="OnCancel"/>
+                <Button x:Name="BtnPrint" Content="Drucken" IsDefault="True" Click="OnPrint"/>
+            </StackPanel>
+        </DockPanel>
+    </Grid>
+</Window>

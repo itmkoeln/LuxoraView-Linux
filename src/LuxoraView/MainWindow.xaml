@@ -1,0 +1,33 @@
+<Window x:Class="LuxoraView.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="LuxoraView" Width="1280" Height="820" MinWidth="640" MinHeight="420"
+        Background="{StaticResource BgBrush}" Icon="pack://application:,,,/Assets/luxoraview.ico"
+        UseLayoutRounding="True"
+        TextElement.Foreground="{StaticResource TextBrush}" TextElement.FontFamily="{StaticResource UiFont}" TextOptions.TextFormattingMode="Display">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="38" ResizeBorderThickness="6" GlassFrameThickness="1" CornerRadius="0" UseAeroCaptionButtons="False"/>
+    </WindowChrome.WindowChrome>
+
+    <Grid x:Name="RootGrid">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="38"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <Grid x:Name="TitleBar" Grid.Row="0" Background="{StaticResource PanelBrush}">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0" IsHitTestVisible="False">
+                <Image Source="pack://application:,,,/Assets/logo64.png" Width="20" Height="20" RenderOptions.BitmapScalingMode="HighQuality"/>
+                <TextBlock x:Name="TitleText" Text="LuxoraView" Margin="10,0,0,0" VerticalAlignment="Center" FontSize="12.5"/>
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" WindowChrome.IsHitTestVisibleInChrome="True">
+                <Button x:Name="BtnMin" Style="{StaticResource IconButton}" Width="46" Height="38" FontSize="10" Content="&#xE921;" Click="OnMinimize"/>
+                <Button x:Name="BtnMax" Style="{StaticResource IconButton}" Width="46" Height="38" FontSize="10" Content="&#xE922;" Click="OnMaximize"/>
+                <Button x:Name="BtnClose" Style="{StaticResource IconButton}" Width="46" Height="38" FontSize="10" Content="&#xE8BB;" Click="OnClose"/>
+            </StackPanel>
+        </Grid>
+
+        <ContentControl x:Name="ViewerHost" Grid.Row="1" Focusable="False"/>
+    </Grid>
+</Window>

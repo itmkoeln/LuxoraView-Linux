@@ -1,0 +1,122 @@
+<Window x:Class="LuxoraView.Dialogs.ContactSheetWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Style="{StaticResource DialogWindow}" WindowStartupLocation="CenterOwner" Title="Mehrere Bilder drucken" Width="1120" Height="720" MinWidth="960" MinHeight="600">
+    <Grid Margin="22">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="250"/>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="290"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- Bilderliste -->
+        <Grid Grid.Row="0" Grid.Column="0" Margin="0,0,14,0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <TextBlock Text="Bilder im Ordner" FontWeight="SemiBold" Margin="0,0,0,6"/>
+            <ListBox x:Name="LstImages" Grid.Row="1" SelectionMode="Extended" Background="{StaticResource BgBrush}" BorderBrush="{StaticResource BorderBrushSoft}"
+                     Foreground="{StaticResource TextBrush}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="OnSelectionChanged">
+                <ListBox.ItemContainerStyle>
+                    <Style TargetType="ListBoxItem">
+                        <Setter Property="Padding" Value="4,3"/>
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ListBoxItem">
+                                    <Border x:Name="Bd" Padding="{TemplateBinding Padding}" Background="Transparent" CornerRadius="4">
+                                        <ContentPresenter/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource HoverBrush}"/>
+                                        </Trigger>
+                                        <Trigger Property="IsSelected" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="#665B8CFF"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </ListBox.ItemContainerStyle>
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <DockPanel>
+                            <Border DockPanel.Dock="Left" Width="46" Height="46" Background="#22FFFFFF" CornerRadius="3" Margin="0,0,8,0">
+                                <Image Source="{Binding Thumb}" Stretch="Uniform" Margin="1"/>
+                            </Border>
+                            <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                        </DockPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+            <StackPanel Grid.Row="2" Margin="0,8,0,0">
+                <StackPanel Orientation="Horizontal">
+                    <Button Content="Alle" Click="OnSelectAll" Margin="0,0,6,0"/>
+                    <Button Content="Keine" Click="OnSelectNone" Margin="0,0,6,0"/>
+                    <Button Content="Ab hier" Click="OnSelectFromCurrent"/>
+                </StackPanel>
+                <TextBlock x:Name="LblSelected" Margin="0,8,0,0" Foreground="{StaticResource TextDimBrush}" FontSize="12" TextWrapping="Wrap"/>
+            </StackPanel>
+        </Grid>
+
+        <!-- Seitenvorschau -->
+        <Grid Grid.Row="0" Grid.Column="1" Margin="0,0,16,0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <Border Background="{StaticResource BgBrush}" BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" Padding="18">
+                <Viewbox x:Name="PreviewBox" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <Border x:Name="PreviewHost" Background="White" BorderBrush="#55000000" BorderThickness="1">
+                        <Border.Effect>
+                            <DropShadowEffect BlurRadius="24" ShadowDepth="4" Opacity="0.45"/>
+                        </Border.Effect>
+                    </Border>
+                </Viewbox>
+            </Border>
+            <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,10,0,0">
+                <Button x:Name="BtnPrev" Content="◀" Width="40" Click="OnPrevPage"/>
+                <TextBlock x:Name="LblPages" VerticalAlignment="Center" Margin="14,0" Foreground="{StaticResource TextDimBrush}" FontSize="12" MinWidth="200" TextAlignment="Center"/>
+                <Button x:Name="BtnNext" Content="▶" Width="40" Click="OnNextPage"/>
+            </StackPanel>
+        </Grid>
+
+        <!-- Optionen -->
+        <ScrollViewer x:Name="OptionsPanel" Grid.Row="0" Grid.Column="2" VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <TextBlock Text="Drucker" Margin="0,0,0,4"/>
+                <ComboBox x:Name="CmbPrinter" SelectionChanged="OnPrinterChanged"/>
+
+                <TextBlock Text="Papierformat" Margin="0,12,0,4"/>
+                <ComboBox x:Name="CmbPaper" SelectionChanged="OnOptionChanged"/>
+
+                <TextBlock Text="Qualität" Margin="0,12,0,4"/>
+                <ComboBox x:Name="CmbQuality" SelectionChanged="OnOptionChanged"/>
+
+                <TextBlock Text="Bilder pro Seite" Margin="0,12,0,4"/>
+                <ComboBox x:Name="CmbPerPage" SelectionChanged="OnOptionChanged"/>
+
+                <CheckBox x:Name="ChkFill" Content="Bild an Rahmen anpassen (Bild wird zugeschnitten)" Margin="0,14,0,0" Checked="OnOptionChanged" Unchecked="OnOptionChanged"/>
+                <CheckBox x:Name="ChkCaption" Content="Dateinamen unter den Bildern" Margin="0,8,0,0" IsChecked="True" Checked="OnOptionChanged" Unchecked="OnOptionChanged"/>
+                <TextBlock Text="Die Reihenfolge entspricht der Ordnerliste. Mit Strg/Umschalt wählst du mehrere Bilder aus." Margin="0,14,0,0" TextWrapping="Wrap"
+                           Foreground="{StaticResource TextDimBrush}" FontSize="11"/>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Buttons -->
+        <DockPanel Grid.Row="1" Grid.ColumnSpan="3" Margin="0,16,0,0">
+            <Button DockPanel.Dock="Left" Content="Druckeroptionen …" Click="OnPrinterOptions"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="Abbrechen" IsCancel="True" Margin="0,0,8,0"/>
+                <Button x:Name="BtnPrint" Content="Drucken" IsDefault="True" Click="OnPrint"/>
+            </StackPanel>
+        </DockPanel>
+    </Grid>
+</Window>

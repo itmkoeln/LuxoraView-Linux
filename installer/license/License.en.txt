@@ -1,0 +1,126 @@
+﻿END USER LICENSE AGREEMENT FOR LUXORAVIEW
+=========================================
+
+© 2026 Thomas Müller (itm) · All rights reserved.
+
+Please read these terms before installing. By choosing "I accept the agreement" and continuing
+the installation you agree to them. If you do not agree, cancel the installation.
+
+This English text is a translation for convenience. If it differs from the German version,
+the German version ("Lizenz.de.txt") prevails.
+
+
+1. Subject
+
+LuxoraView ("the software") is a program for viewing images on Windows, with printing,
+scanning, text recognition, redacting, e-mail and upload. The software comprises the program,
+the setup, the Explorer thumbnails and the documentation. Images are only viewed, and changed
+only by actions you start yourself, such as rotating or removing metadata; image editing is
+left to a program of your choice.
+
+
+2. Right of use (freeware)
+
+2.1 You may install the software free of charge on any number of your own devices and use it
+    for private and business purposes.
+
+2.2 You may pass on the unchanged setup, in unchanged form and free of charge, also to
+    colleagues and family, as long as this agreement and the license notices stay complete.
+
+2.3 Without the author's prior written consent you may not:
+    - sell, rent or lend the software or the setup, or include them in paid collections,
+    - modify, translate or adapt the software,
+    - remove copyright notices, trademarks or license notices.
+
+2.4 Decompiling and disassembling is permitted only as far as mandatory law allows
+    (sections 69d and 69e of the German Copyright Act).
+
+2.5 The source code is not part of this agreement and is not disclosed. All rights in the
+    software that are not expressly granted to you remain with the author.
+
+
+3. Components of other makers
+
+3.1 The software contains components of other makers (e.g. Magick.NET and ImageMagick,
+    LibRaw, SharpVectors, FluentFTP, SSH.NET, BouncyCastle, Microsoft WebView2). Only their
+    own licenses apply to them; these take precedence over the terms of this agreement. The
+    list and the license texts are in the file "ThirdPartyNotices.txt" in the program folder
+    under "licenses" and in the "About LuxoraView" dialog.
+
+3.2 LibRaw ships as a separate library (libraw.dll) under the GNU Lesser General Public
+    License 2.1 (alternatively CDDL 1.0). You may replace this library with another compatible
+    build. The license texts are also in the folder "licenses".
+
+3.3 On request the setup installs Ghostscript (Artifex, GNU Affero General Public License 3.0)
+    via winget. Ghostscript is not part of the software and runs as a separate program under
+    its own license. If needed, the setup also downloads and installs the .NET Desktop Runtime
+    and the Microsoft Edge WebView2 Runtime from Microsoft; Microsoft's license terms apply to
+    them. Installing through winget is also subject to the terms of the package source.
+
+
+4. Network and privacy
+
+4.1 The software sends no data to the author and contains no usage statistics.
+
+4.2 Connections arise only when you start them: when uploading images to a destination you set
+    up (folder, UNC, WebDAV, FTPS, SFTP) and when sending through your e-mail program.
+    Credentials and host keys are stored on your device only. The terms of the respective
+    destination apply.
+
+4.3 Text recognition uses the function built into Windows and works locally.
+
+
+5. Your files and results
+
+5.1 The software displays your images. Actions that change files (rotate, remove metadata,
+    redact and save, delete) are carried out by you. Back up important originals first; for
+    lossy formats the software asks before it changes a file.
+
+5.2 Automatic redaction does not detect patterns such as e-mail addresses, phone numbers or
+    IBANs without error. Check every redacted image before you share it. The same applies to
+    the results of text recognition.
+
+5.3 For some formats (e.g. RAW, PDF, HEIC) the software shows a preview or the first page.
+    Colours and details may differ from the original.
+
+
+6. Warranty and liability
+
+6.1 The software is provided in the condition it is in at installation. To the extent
+    permitted by law, the author gives no warranty that it is error-free, uninterrupted or fit
+    for a particular purpose.
+
+6.2 The author is liable without limit for intent and gross negligence, for injury to life,
+    body or health, for fraudulently concealed defects and under the Product Liability Act.
+
+6.3 Otherwise liability is excluded to the extent permitted by law. This applies in
+    particular to loss of data, lost profit and consequential damage. For loss of data the
+    author is in any case liable only for the amount that would have arisen with regular
+    backups.
+
+
+7. Updates and termination
+
+7.1 Updates are subject to this agreement unless they come with their own terms.
+
+7.2 The right of use ends automatically if you breach this agreement. You then uninstall the
+    software and delete existing copies of the setup.
+
+
+8. Final provisions
+
+8.1 The law of the Federal Republic of Germany applies, excluding the UN Convention on
+    Contracts for the International Sale of Goods. Mandatory consumer protection provisions of
+    the state in which you are habitually resident as a consumer remain unaffected.
+
+8.2 If you are a merchant, a legal entity under public law or a special fund under public law,
+    the place of jurisdiction is Hamburg.
+
+8.3 If a provision of this agreement is invalid, the remaining provisions stay in force.
+
+
+Contact
+
+Thomas Müller (itm)
+Website: http://luxoraview.de
+E-mail: support@luxoraview.de

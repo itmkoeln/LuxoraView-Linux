@@ -1,0 +1,74 @@
+<Window x:Class="LuxoraView.Dialogs.TargetEditWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Style="{StaticResource DialogWindow}" WindowStartupLocation="CenterOwner" Title="Ziel bearbeiten" Width="560" SizeToContent="Height" ResizeMode="NoResize">
+    <StackPanel Margin="22">
+        <TextBlock Text="Name" Margin="0,0,0,3" Foreground="{StaticResource TextDimBrush}"/>
+        <TextBox x:Name="TxtName"/>
+
+        <TextBlock Text="Art des Ziels" Margin="0,12,0,3" Foreground="{StaticResource TextDimBrush}"/>
+        <ComboBox x:Name="CmbKind" SelectionChanged="OnKindChanged">
+            <ComboBoxItem Content="Ordner / Laufwerk / UNC-Pfad (z. B. Sync-Ordner von Resilio, pCloud, OneDrive, Nextcloud)"/>
+            <ComboBoxItem Content="WebDAV (z. B. Nextcloud)"/>
+            <ComboBoxItem Content="FTPS (FTP über TLS)"/>
+            <ComboBoxItem Content="SFTP (SSH)"/>
+        </ComboBox>
+
+        <TextBlock x:Name="LblLocation" Text="Ordner" Margin="0,12,0,3" Foreground="{StaticResource TextDimBrush}"/>
+        <DockPanel>
+            <Button x:Name="BtnBrowse" DockPanel.Dock="Right" Content="…" MinWidth="40" Margin="6,0,0,0" Click="OnBrowse"/>
+            <TextBox x:Name="TxtLocation"/>
+        </DockPanel>
+
+        <StackPanel x:Name="PnlRemote">
+            <Grid Margin="0,12,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="110"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Margin="0,0,10,0">
+                    <TextBlock Text="Zielverzeichnis auf dem Server" Margin="0,0,0,3" Foreground="{StaticResource TextDimBrush}"/>
+                    <TextBox x:Name="TxtRemoteDir" Text="/Fotos"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1" x:Name="PnlPort">
+                    <TextBlock Text="Port (0 = Standard)" Margin="0,0,0,3" Foreground="{StaticResource TextDimBrush}"/>
+                    <TextBox x:Name="TxtPort" Text="0"/>
+                </StackPanel>
+            </Grid>
+            <Grid Margin="0,12,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Margin="0,0,5,0">
+                    <TextBlock Text="Benutzer" Margin="0,0,0,3" Foreground="{StaticResource TextDimBrush}"/>
+                    <TextBox x:Name="TxtUser"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Margin="5,0,0,0">
+                    <TextBlock x:Name="LblPassword" Text="Kennwort (verschlüsselt gespeichert)" Margin="0,0,0,3" Foreground="{StaticResource TextDimBrush}"/>
+                    <PasswordBox x:Name="PwdBox" Padding="8,5" Background="{StaticResource BgBrush}" Foreground="{StaticResource TextBrush}"
+                                 BorderBrush="{StaticResource BorderBrushSoft}"/>
+                </StackPanel>
+            </Grid>
+            <StackPanel x:Name="PnlKey" Margin="0,12,0,0">
+                <TextBlock Text="SSH-Schlüsseldatei (optional; Kennwortfeld = Passphrase)" Margin="0,0,0,3" Foreground="{StaticResource TextDimBrush}"/>
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="…" MinWidth="40" Margin="6,0,0,0" Click="OnBrowseKey"/>
+                    <TextBox x:Name="TxtKey"/>
+                </DockPanel>
+            </StackPanel>
+            <CheckBox x:Name="ChkImplicit" Content="Implizites FTPS (Port 990)" Margin="0,10,0,0"/>
+            <CheckBox x:Name="ChkCert" Content="Zertifikatsfehler akzeptieren (selbstsignierte Zertifikate – unsicherer)"/>
+        </StackPanel>
+
+        <CheckBox x:Name="ChkOverwrite" Content="Vorhandene Dateien überschreiben (sonst wird „Name (2)“ angelegt)" Margin="0,12,0,0"/>
+
+        <TextBlock x:Name="LblTest" Margin="0,12,0,0" TextWrapping="Wrap" Foreground="{StaticResource TextDimBrush}"/>
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+            <Button Content="Verbindung testen" Click="OnTest" Margin="0,0,8,0"/>
+            <Button Content="Abbrechen" IsCancel="True" Margin="0,0,8,0"/>
+            <Button Content="Speichern" IsDefault="True" Click="OnSave"/>
+        </StackPanel>
+    </StackPanel>
+</Window>

@@ -1,0 +1,172 @@
+name: Linux Packages
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Paketversion (ohne v, z. B. 1.20.0)'
+        required: false
+        default: '1.20.0'
+
+permissions:
+  contents: read
+
+jobs:
+  build-native:
+    name: Native Packages (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            nfpm_arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            nfpm_arch: arm64
+            runner: ubuntu-24.04-arm
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Version bestimmen
+        id: ver
+        shell: bash
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            echo "version=${GITHUB_REF#refs/tags/v}" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=${{ github.event.inputs.version || '1.20.0' }}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: .NET 10 SDK einrichten
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Werkzeuge installieren (librsvg2-bin, nfpm)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y librsvg2-bin
+          echo 'deb [trusted=yes] https://repo.goreleaser.com/apt/ /' | sudo tee /etc/apt/sources.list.d/goreleaser.list
+          sudo apt-get update
+          sudo apt-get install -y nfpm
+
+      - name: Build, Staging, Tarball & nfpm (.deb, .rpm, .pkg.tar.zst)
+        run: |
+          chmod +x packaging/build.sh
+          ./packaging/build.sh \
+            --arch "${{ matrix.arch }}" \
+            --version "${{ steps.ver.outputs.version }}" \
+            --tarball \
+            --package
+
+      - name: Staging für Flatpak/Snap hochladen
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage-${{ matrix.arch }}
+          path: packaging/out/stage-${{ matrix.arch }}
+          retention-days: 7
+
+      - name: Pakete & Tarball hochladen
+        uses: actions/upload-artifact@v4
+        with:
+          name: packages-${{ matrix.arch }}
+          path: |
+            packaging/out/packages/*
+            packaging/out/luxoraview-*-linux-${{ matrix.arch }}.tar.gz
+          retention-days: 30
+
+  build-flatpak:
+    name: Flatpak (${{ matrix.arch }})
+    needs: build-native
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            flatpak_arch: x86_64
+            runner: ubuntu-24.04
+          - arch: arm64
+            flatpak_arch: aarch64
+            runner: ubuntu-24.04-arm
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Staging herunterladen
+        uses: actions/download-artifact@v4
+        with:
+          name: stage-${{ matrix.arch }}
+          path: packaging/out/stage-${{ matrix.arch }}
+
+      - name: Flatpak-Werkzeuge & Runtime installieren
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak flatpak-builder
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user -y flathub org.freedesktop.Platform//24.08 org.freedesktop.Sdk//24.08
+
+      - name: Flatpak-Bundle bauen
+        run: |
+          mkdir -p packaging/out/packages
+          flatpak-builder --user --force-clean \
+            --repo=packaging/out/flatpak-repo \
+            packaging/out/flatpak-build \
+            packaging/flatpak/io.luxoraview.LuxoraView.yml
+          flatpak build-bundle \
+            packaging/out/flatpak-repo \
+            "packaging/out/packages/luxoraview-${{ matrix.flatpak_arch }}.flatpak" \
+            io.luxoraview.LuxoraView
+
+      - name: Flatpak hochladen
+        uses: actions/upload-artifact@v4
+        with:
+          name: flatpak-${{ matrix.arch }}
+          path: packaging/out/packages/*.flatpak
+          retention-days: 30
+
+  build-snap:
+    name: Snap (${{ matrix.arch }})
+    needs: build-native
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Staging herunterladen
+        uses: actions/download-artifact@v4
+        with:
+          name: stage-${{ matrix.arch }}
+          path: packaging/out/stage-${{ matrix.arch }}
+
+      - name: snapcraft.yaml bereitstellen
+        run: |
+          mkdir -p snap
+          cp packaging/snap/snapcraft.yaml snap/snapcraft.yaml
+
+      - name: Snap bauen
+        uses: snapcore/action-build@v1
+        id: snap
+
+      - name: Snap hochladen
+        uses: actions/upload-artifact@v4
+        with:
+          name: snap-${{ matrix.arch }}
+          path: ${{ steps.snap.outputs.snap }}
+          retention-days: 30

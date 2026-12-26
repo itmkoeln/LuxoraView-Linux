@@ -1,0 +1,114 @@
+# Maintainer: Thomas Müller (itm) <support@luxoraview.de>
+# Hinweis für AUR-Veröffentlichung:
+#   .SRCINFO vor jedem Push neu erzeugen mit:
+#     makepkg --printsrcinfo > .SRCINFO
+# Hinweis: Für proprietäre Freeware-Releases ohne öffentlichen Quellcode empfiehlt
+# sich die Binärpaket-Variante `packaging/arch/PKGBUILD-bin` (Paketname `luxoraview-bin`).
+
+pkgname=luxoraview
+pkgver=1.20.0
+pkgrel=1
+pkgdesc='Fast, modern photo viewer for standard, animated, RAW, PSD and Affinity images'
+arch=('x86_64' 'aarch64')
+url='http://luxoraview.de'
+license=('LicenseRef-LuxoraView-Freeware')
+depends=(
+  'libraw'
+  'gcc-libs'
+  'fontconfig'
+  'libx11'
+  'libice'
+  'libsm'
+  'libxrandr'
+  'libxi'
+  'libxcursor'
+  'icu'
+  'openssl'
+)
+makedepends=(
+  'dotnet-sdk>=10.0'
+  'librsvg'
+)
+optdepends=(
+  'ghostscript: render EPS, PDF, AI and PS at full resolution'
+  'tesseract: OCR text recognition for redaction'
+  'tesseract-data-deu: German OCR language data'
+  'tesseract-data-eng: English OCR language data'
+  'sane: document and photo scanning'
+  'libsecret: store upload passwords in system keyring'
+  'xdg-utils: open files and folders in file manager'
+  'cups: printing support'
+)
+options=('!strip' '!debug')
+source=("${pkgname}-${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+_rid() {
+  case "$CARCH" in
+    x86_64)  echo "linux-x64" ;;
+    aarch64) echo "linux-arm64" ;;
+    *)       echo "Unsupported architecture: $CARCH" >&2; return 1 ;;
+  esac
+}
+
+build() {
+  cd "${srcdir}/${pkgname}-${pkgver}"
+  export DOTNET_CLI_TELEMETRY_OPTOUT=1
+  export DOTNET_NOLOGO=1
+  local rid
+  rid="$(_rid)"
+
+  dotnet publish src/LuxoraView.Linux/LuxoraView.Linux.csproj \
+    -c Release -r "$rid" --self-contained true \
+    -p:PublishSingleFile=false -p:PublishTrimmed=false \
+    -p:DebugType=none -p:DebugSymbols=false \
+    -p:Version="$pkgver" \
+    -o "$srcdir/out-app"
+
+  dotnet publish src/LuxoraView.Thumbnailer/LuxoraView.Thumbnailer.csproj \
+    -c Release -r "$rid" --self-contained true \
+    -p:PublishSingleFile=false -p:PublishTrimmed=false \
+    -p:DebugType=none -p:DebugSymbols=false \
+    -p:Version="$pkgver" \
+    -o "$srcdir/out-thumb"
+}
+
+package() {
+  cd "${srcdir}/${pkgname}-${pkgver}"
+
+  install -dm755 "${pkgdir}/usr/lib/luxoraview" "${pkgdir}/usr/bin"
+  cp -a "$srcdir/out-app/." "${pkgdir}/usr/lib/luxoraview/"
+  cp -rn "$srcdir/out-thumb/." "${pkgdir}/usr/lib/luxoraview/" 2>/dev/null || true
+  cp -f "$srcdir/out-thumb"/luxoraview-thumbnailer* "${pkgdir}/usr/lib/luxoraview/"
+
+  chmod 755 "${pkgdir}/usr/lib/luxoraview/luxoraview" \
+            "${pkgdir}/usr/lib/luxoraview/luxoraview-thumbnailer"
+
+  ln -sf ../lib/luxoraview/luxoraview "${pkgdir}/usr/bin/luxoraview"
+  ln -sf ../lib/luxoraview/luxoraview-thumbnailer "${pkgdir}/usr/bin/luxoraview-thumbnailer"
+
+  install -Dm644 packaging/common/io.luxoraview.LuxoraView.desktop \
+    "${pkgdir}/usr/share/applications/io.luxoraview.LuxoraView.desktop"
+  install -Dm644 packaging/common/io.luxoraview.LuxoraView.metainfo.xml \
+    "${pkgdir}/usr/share/metainfo/io.luxoraview.LuxoraView.metainfo.xml"
+  install -Dm644 packaging/common/luxoraview.thumbnailer \
+    "${pkgdir}/usr/share/thumbnailers/luxoraview.thumbnailer"
+  install -Dm644 packaging/common/io.luxoraview.LuxoraView.xml \
+    "${pkgdir}/usr/share/mime/packages/io.luxoraview.LuxoraView.xml"
+
+  # Icons (SVG + per rsvg-convert generierte PNG-Größen)
+  local svg="packaging/common/icons/hicolor/scalable/apps/io.luxoraview.LuxoraView.svg"
+  install -Dm644 "$svg" \
+    "${pkgdir}/usr/share/icons/hicolor/scalable/apps/io.luxoraview.LuxoraView.svg"
+  for s in 16 24 32 48 64 128 256 512; do
+    install -dm755 "${pkgdir}/usr/share/icons/hicolor/${s}x${s}/apps"
+    rsvg-convert -w "$s" -h "$s" "$svg" \
+      -o "${pkgdir}/usr/share/icons/hicolor/${s}x${s}/apps/io.luxoraview.LuxoraView.png"
+  done
+
+  # Lizenzen
+  install -dm755 "${pkgdir}/usr/share/licenses/${pkgname}/LibRaw"
+  install -m644 installer/license/*.txt "${pkgdir}/usr/share/licenses/${pkgname}/"
+  install -m644 third_party/LibRaw/* "${pkgdir}/usr/share/licenses/${pkgname}/LibRaw/"
+  ln -sf "../../share/licenses/${pkgname}" "${pkgdir}/usr/lib/luxoraview/licenses"
+}

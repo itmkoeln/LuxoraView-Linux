@@ -1,0 +1,24 @@
+[Desktop Entry]
+Version=1.5
+Type=Application
+Name=LuxoraView
+GenericName=Image Viewer
+GenericName[de]=Bildbetrachter
+GenericName[fr]=Visionneuse d'images
+GenericName[es]=Visor de imágenes
+GenericName[it]=Visualizzatore di immagini
+Comment=Fast, modern photo viewer for standard, animated, RAW, PSD and Affinity images
+Comment[de]=Schneller, moderner Fotoviewer für Standard-, animierte, RAW-, PSD- und Affinity-Bilder
+Comment[fr]=Visionneuse de photos rapide et moderne pour images standard, animées, RAW, PSD et Affinity
+Comment[es]=Visor de fotos rápido y moderno para imágenes estándar, animadas, RAW, PSD y Affinity
+Comment[it]=Visualizzatore di foto veloce e moderno per immagini standard, animate, RAW, PSD e Affinity
+Exec=luxoraview %F
+TryExec=luxoraview
+Icon=io.luxoraview.LuxoraView
+Terminal=false
+StartupNotify=true
+StartupWMClass=luxoraview
+Categories=Graphics;Viewer;Photography;
+Keywords=photo;image;viewer;gallery;raw;psd;affinity;webp;avif;heic;
+Keywords[de]=Foto;Bild;Betrachter;Viewer;Galerie;RAW;PSD;Affinity;WebP;AVIF;HEIC;
+MimeType=image/jpeg;image/png;image/apng;image/gif;image/bmp;image/x-ms-bmp;image/tiff;image/vnd.microsoft.icon;image/x-icon;image/x-win-bitmap;image/jxr;image/vnd.ms-photo;image/webp;image/avif;image/heic;image/heif;image/heic-sequence;image/heif-sequence;image/jxl;image/svg+xml;image/svg+xml-compressed;image/x-eps;image/x-epsi;image/emf;image/x-emf;image/wmf;image/x-wmf;image/vnd.adobe.photoshop;image/x-psd;image/x-psb;application/x-affinity-photo;application/x-affinity-designer;application/x-affinity-publisher;application/x-affinity-document;application/x-affinity-ao;image/x-adobe-dng;image/x-canon-cr2;image/x-canon-cr3;image/x-canon-crw;image/x-nikon-nef;image/x-nikon-nrw;image/x-sony-arw;image/x-sony-sr2;image/x-sony-srf;image/x-olympus-orf;image/x-fuji-raf;image/x-panasonic-rw2;image/x-panasonic-raw;image/x-pentax-pef;image/x-sigma-x3f;image/x-kodak-dcr;image/x-kodak-k25;image/x-kodak-kdc;image/x-minolta-mrw;image/x-samsung-srw;image/x-epson-erf;image/x-hasselblad-3fr;image/x-hasselblad-fff;image/x-phaseone-iiq;image/x-mamiya-mef;image/x-leaf-mos;image/x-leica-rwl;image/x-dcraw;image/x-tga;image/x-dds;image/x-exr;image/vnd.radiance;image/jp2;image/jpx;image/jpm;image/x-portable-bitmap;image/x-portable-graymap;image/x-portable-pixmap;image/x-portable-anymap;image/x-portable-arbitrarymap;image/vnd.wap.wbmp;image/x-xbitmap;image/x-xpixmap;image/x-xwindowdump;image/vnd.zbrush.pcx;image/x-pcx;image/x-sgi;image/x-sun-raster;image/x-pict;image/qoi;image/x-qoi;image/fits;application/dicom;image/x-xcf;image/x-dpx;video/webm;

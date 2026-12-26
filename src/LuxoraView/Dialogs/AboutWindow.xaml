@@ -1,0 +1,79 @@
+<Window x:Class="LuxoraView.Dialogs.AboutWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Style="{StaticResource DialogWindow}" WindowStartupLocation="CenterOwner" Title="Über LuxoraView" Width="560" Height="680" ResizeMode="CanMinimize">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Kopf mit Logo -->
+        <Border Grid.Row="0" Padding="24,28,24,22">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                    <GradientStop Color="#FF2A3350" Offset="0"/>
+                    <GradientStop Color="#FF181A21" Offset="1"/>
+                </LinearGradientBrush>
+            </Border.Background>
+            <StackPanel HorizontalAlignment="Center">
+                <Grid Width="110" Height="110" HorizontalAlignment="Center">
+                    <Ellipse Width="110" Height="110">
+                        <Ellipse.Fill>
+                            <RadialGradientBrush>
+                                <GradientStop Color="#665B8CFF" Offset="0"/>
+                                <GradientStop Color="#00000000" Offset="1"/>
+                            </RadialGradientBrush>
+                        </Ellipse.Fill>
+                    </Ellipse>
+                    <Image Source="pack://application:,,,/Assets/logo.png" Width="92" Height="92" RenderOptions.BitmapScalingMode="HighQuality"/>
+                </Grid>
+                <TextBlock Text="LuxoraView" FontSize="30" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,10,0,0"/>
+                <TextBlock x:Name="LblVersion" FontSize="13" Foreground="{StaticResource TextDimBrush}" HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                <TextBlock Text="Schneller, moderner Fotoviewer für Windows" FontSize="13" HorizontalAlignment="Center" Margin="0,10,0,0" TextWrapping="Wrap" TextAlignment="Center"/>
+            </StackPanel>
+        </Border>
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="24,18,24,8">
+                <TextBlock Text="Nur Viewer – keine Bibliothek, keine Bildbearbeitung. Zum Bearbeiten übergibt LuxoraView die Datei an Affinity."
+                           Foreground="{StaticResource TextDimBrush}" TextWrapping="Wrap"/>
+
+                <TextBlock Text="Unterstützte Formate" FontSize="14" FontWeight="SemiBold" Margin="0,18,0,8"/>
+                <WrapPanel x:Name="Chips"/>
+
+                <TextBlock Text="Funktionen" FontSize="14" FontWeight="SemiBold" Margin="0,18,0,8"/>
+                <WrapPanel x:Name="Features"/>
+
+                <TextBlock Text="Verwendete Komponenten" FontSize="14" FontWeight="SemiBold" Margin="0,18,0,8"/>
+                <ItemsControl x:Name="Credits">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Margin="0,3">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="190"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+                                <TextBlock Grid.Column="1" Text="{Binding Info}" Foreground="{StaticResource TextDimBrush}" TextWrapping="Wrap"/>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <TextBlock x:Name="LblSystem" Foreground="{StaticResource TextDimBrush}" FontSize="12" Margin="0,18,0,0" TextWrapping="Wrap"/>
+                <TextBlock Text="Alle Marken gehören ihren jeweiligen Inhabern. LuxoraView ist ein unabhängiges Projekt und steht in keiner Verbindung zu Affinity oder Microsoft."
+                           Foreground="{StaticResource TextDimBrush}" FontSize="11" Margin="0,8,0,0" TextWrapping="Wrap"/>
+            </StackPanel>
+        </ScrollViewer>
+
+        <DockPanel Grid.Row="2" Margin="24,12,24,20">
+            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
+                <Button Content="Lizenzen" Click="OnLicenses" Margin="0,0,8,0"/>
+                <Button Content="Versionsinfo kopieren" Click="OnCopyInfo"/>
+            </StackPanel>
+            <Button Content="Schließen" IsDefault="True" IsCancel="True" HorizontalAlignment="Right"/>
+        </DockPanel>
+    </Grid>
+</Window>

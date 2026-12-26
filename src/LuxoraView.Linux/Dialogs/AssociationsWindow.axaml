@@ -1,0 +1,56 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="LuxoraView.Dialogs.AssociationsWindow"
+        WindowStartupLocation="CenterOwner"
+        Title="Dateizuordnungen"
+        Width="860" Height="700"
+        MinWidth="700" MinHeight="480"
+        Background="#FF1D1F26">
+    <Grid RowDefinitions="Auto,*,Auto" Margin="22">
+        <StackPanel Grid.Row="0">
+            <TextBlock Text="Dateizuordnungen für LuxoraView" FontSize="20" FontWeight="SemiBold"/>
+            <TextBlock TextWrapping="Wrap" Margin="0,6,0,12" Foreground="#FF9AA0B2"
+                       Text="Wähle die Bildformate aus und klicke „Als Standard für ausgewählte Typen festlegen (xdg-mime)“. LuxoraView trägt sich dann für den aktuellen Benutzer (ohne Root-Rechte) als Standardprogramm für die gewählten MIME-Typen ein."/>
+            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,8">
+                <Button Content="Alle wählen" Click="OnSelectAll"/>
+                <Button Content="Keine" Click="OnSelectNone"/>
+                <Button Content="Nur Nicht-LuxoraView" Click="OnSelectOthers"/>
+            </StackPanel>
+        </StackPanel>
+
+        <Border Grid.Row="1" Background="#FF14151A" CornerRadius="8" BorderBrush="#33FFFFFF" BorderThickness="1">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ItemsControl x:Name="Rows" Margin="6">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid ColumnDefinitions="32,170,170,*,Auto" Margin="4,2">
+                                <CheckBox IsChecked="{Binding Selected, Mode=TwoWay}" VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="1" Text="{Binding Label}" VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="2" Text="{Binding Current}" VerticalAlignment="Center" Foreground="{Binding CurrentBrush}"/>
+                                <TextBlock Grid.Column="3" Text="{Binding Hint}" VerticalAlignment="Center" Foreground="#FF9AA0B2" FontSize="11" TextTrimming="CharacterEllipsis"/>
+                                <Button Grid.Column="4" Content="Als Standard …" Padding="10,3" Tag="{Binding Ext}" Click="OnOpenWith"/>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Border>
+
+        <StackPanel Grid.Row="2" Margin="0,14,0,0" Spacing="10">
+            <!-- Hinweis zum Thumbnailer (wird mit dem Paket installiert, kein Schalter) -->
+            <Border Background="#22FFFFFF" CornerRadius="6" Padding="12,8" BorderBrush="#33FFFFFF" BorderThickness="1">
+                <TextBlock Text="Miniaturen im Dateimanager: Der Thumbnailer für PSD, RAW, Affinity, EPS usw. wird automatisch mit dem LuxoraView-Paket installiert."
+                           Foreground="#FF9AA0B2" FontSize="12" TextWrapping="Wrap"/>
+            </Border>
+
+            <TextBlock x:Name="LblStatus" Foreground="#FF9AA0B2" TextWrapping="Wrap"/>
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                <Button Content="Registrierung entfernen" Click="OnUnregister"/>
+                <Button x:Name="BtnOpenSettings" Content="Standard-Apps öffnen" Click="OnOpenSettings" IsVisible="False"/>
+                <Button Content="Als Standard für ausgewählte Typen festlegen (xdg-mime)" Click="OnRegister" Classes="accent"/>
+                <Button Content="Schließen" IsCancel="True" Click="OnClose"/>
+            </StackPanel>
+        </StackPanel>
+    </Grid>
+</Window>

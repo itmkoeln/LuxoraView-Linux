@@ -1,0 +1,94 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="LuxoraView.Dialogs.SettingsWindow"
+        WindowStartupLocation="CenterOwner"
+        Title="Einstellungen"
+        Width="600" Height="720"
+        MinWidth="520" MinHeight="520"
+        Background="#FF1D1F26">
+    <Grid RowDefinitions="*,Auto" Margin="22">
+        <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto">
+            <StackPanel Spacing="4" Margin="0,0,10,0">
+                <TextBlock Text="Anzeige" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                <DockPanel Margin="0,2">
+                    <TextBlock Text="Sprache der Oberfläche" Width="250" VerticalAlignment="Center"/>
+                    <ComboBox x:Name="CmbUiLang" Width="260" HorizontalAlignment="Left"/>
+                </DockPanel>
+                <TextBlock Text="Änderung der Oberflächensprache wirkt nach einem Neustart."
+                           Foreground="#FF9AA0B2" FontSize="12" Margin="0,0,0,6"/>
+                <DockPanel Margin="0,2">
+                    <TextBlock x:Name="LblOpacity" DockPanel.Dock="Right" Width="48" TextAlignment="Right" VerticalAlignment="Center"/>
+                    <TextBlock Text="Abdunklung im Vollbild (Deckkraft)" Width="250" VerticalAlignment="Center"/>
+                    <Slider x:Name="SldOpacity" Minimum="30" Maximum="100" ValueChanged="OnOpacityChanged"/>
+                </DockPanel>
+                <CheckBox x:Name="ChkWinTrans" Content="Fenstermodus halbtransparent (nur mit Compositor, nach Neustart)"/>
+                <DockPanel Margin="0,2">
+                    <TextBlock x:Name="LblWinOpacity" DockPanel.Dock="Right" Width="48" TextAlignment="Right" VerticalAlignment="Center"/>
+                    <TextBlock Text="Deckkraft im Fenstermodus" Width="250" VerticalAlignment="Center"/>
+                    <Slider x:Name="SldWinOpacity" Minimum="30" Maximum="100" ValueChanged="OnWinOpacityChanged"/>
+                </DockPanel>
+                <CheckBox x:Name="ChkUpscale" Content="Kleine Bilder im Fenster auf Fenstergröße vergrößern"/>
+                <CheckBox x:Name="ChkPrintStyle" Content="Druckdialog im Stil der Windows-Fotoanzeige"/>
+                <CheckBox x:Name="ChkFade" Content="Vorschauleiste und Bedienelemente automatisch ausblenden"/>
+                <DockPanel Margin="0,2">
+                    <TextBlock Text="Ausblenden nach (ms)" Width="250" VerticalAlignment="Center"/>
+                    <TextBox x:Name="TxtFade" Width="100" HorizontalAlignment="Left"/>
+                </DockPanel>
+                <DockPanel Margin="0,2">
+                    <TextBlock x:Name="LblThumb" DockPanel.Dock="Right" Width="48" TextAlignment="Right" VerticalAlignment="Center"/>
+                    <TextBlock Text="Größe der Vorschaubilder" Width="250" VerticalAlignment="Center"/>
+                    <Slider x:Name="SldThumb" Minimum="56" Maximum="140" ValueChanged="OnThumbChanged"/>
+                </DockPanel>
+
+                <TextBlock Text="Diashow" FontSize="16" FontWeight="SemiBold" Margin="0,16,0,6"/>
+                <DockPanel Margin="0,2">
+                    <TextBlock Text="Sekunden pro Bild" Width="250" VerticalAlignment="Center"/>
+                    <TextBox x:Name="TxtSlide" Width="100" HorizontalAlignment="Left"/>
+                </DockPanel>
+                <CheckBox x:Name="ChkLoop" Content="Am Ende von vorn beginnen"/>
+                <CheckBox x:Name="ChkSlideFs" Content="Diashow im Vollbild starten"/>
+
+                <TextBlock Text="Leistung" FontSize="16" FontWeight="SemiBold" Margin="0,16,0,6"/>
+                <CheckBox x:Name="ChkHw" Content="Hardwarebeschleunigung (GPU) für die Darstellung"/>
+                <DockPanel Margin="0,2">
+                    <TextBlock Text="Nachbarbilder vorladen" Width="250" VerticalAlignment="Center"/>
+                    <ComboBox x:Name="CmbPreload" Width="260" HorizontalAlignment="Left"/>
+                </DockPanel>
+                <TextBlock Text="Lädt je Seite die nächsten Bilder im Voraus (schnelleres Blättern, mehr Arbeitsspeicher)."
+                           Foreground="#FF9AA0B2" FontSize="11" TextWrapping="Wrap"/>
+                <CheckBox x:Name="ChkOcl" Content="OpenCL für ImageMagick (WebP/AVIF/HEIC/PSD …) – optional"/>
+                <TextBlock Text="Änderungen an OpenCL wirken ab dem nächsten Programmstart."
+                           Foreground="#FF9AA0B2" FontSize="11" TextWrapping="Wrap"/>
+
+                <TextBlock Text="Bildbearbeitung (Übergabe)" FontSize="16" FontWeight="SemiBold" Margin="0,16,0,6"/>
+                <DockPanel Margin="0,2">
+                    <Button DockPanel.Dock="Right" Content="…" MinWidth="40" Click="OnBrowseEditor" Margin="6,0,0,0"/>
+                    <TextBox x:Name="TxtEditor"/>
+                </DockPanel>
+                <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,2">
+                    <Button Content="Bildbearbeitungsprogramm suchen" Click="OnFindEditor"/>
+                    <TextBlock x:Name="LblEditor" VerticalAlignment="Center" Foreground="#FF9AA0B2" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+
+                <TextBlock Text="Texterkennung (OCR)" FontSize="16" FontWeight="SemiBold" Margin="0,16,0,6"/>
+                <DockPanel Margin="0,2">
+                    <TextBlock Text="Sprache" Width="250" VerticalAlignment="Center"/>
+                    <ComboBox x:Name="CmbOcr" Width="280" HorizontalAlignment="Left"/>
+                </DockPanel>
+                <TextBlock x:Name="LblOcrPacks" Foreground="#FF9AA0B2" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,2"/>
+                <TextBlock Text="Für die Texterkennung unter Linux wird Tesseract verwendet. Fehlende Sprachpakete lassen sich über den Paketmanager installieren (z. B. tesseract-ocr-deu, tesseract-ocr-eng, tesseract-ocr-fra, tesseract-ocr-spa, tesseract-ocr-ita)."
+                           Foreground="#FF9AA0B2" FontSize="11" TextWrapping="Wrap"/>
+
+                <TextBlock Text="Ghostscript (PDF, PS, EPS)" FontSize="16" FontWeight="SemiBold" Margin="0,16,0,6"/>
+                <TextBlock x:Name="LblGhostscript" Foreground="#FF9AA0B2" FontSize="12" TextWrapping="Wrap"/>
+                <Button x:Name="BtnGhostscript" Content="Ghostscript installieren …" Click="OnInstallGhostscript"
+                        HorizontalAlignment="Left" Margin="0,4,0,0"/>
+            </StackPanel>
+        </ScrollViewer>
+
+        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,14,0,0">
+            <Button Content="Abbrechen" IsCancel="True" Click="OnCancel"/>
+            <Button Content="OK" IsDefault="True" Classes="accent" Click="OnOk"/>
+        </StackPanel>
+    </Grid>
+</Window>

@@ -1,0 +1,243 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ic="using:FluentIcons.Avalonia"
+             xmlns:local="using:LuxoraView.Views"
+             x:Class="LuxoraView.Views.ViewerView"
+             Focusable="True"
+             DragDrop.AllowDrop="True">
+
+    <Grid x:Name="Root" Background="Transparent">
+
+        <!-- Hintergrund (im Vollbild halbtransparent) -->
+        <Border x:Name="Backdrop" Background="{StaticResource BgBrush}"/>
+
+        <!-- Bildfläche -->
+        <local:ImageCanvas x:Name="Surface"/>
+
+        <!-- Leerer Zustand -->
+        <StackPanel x:Name="EmptyState" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+            <Image Source="avares://luxoraview/Assets/logo.png" Width="120" Height="120" Opacity="0.9"
+                   RenderOptions.BitmapInterpolationMode="HighQuality"/>
+            <TextBlock Text="LuxoraView" FontSize="28" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,14,0,2"/>
+            <TextBlock Text="Bild hierher ziehen oder mit Strg+O öffnen" Foreground="{StaticResource TextDimBrush}"
+                       FontSize="14" HorizontalAlignment="Center"/>
+        </StackPanel>
+
+        <!-- Fehler -->
+        <Border x:Name="ErrorPanel" IsVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center"
+                Background="{StaticResource GlassBrush}" CornerRadius="14" Padding="26,22" MaxWidth="560"
+                BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <ic:SymbolIcon Symbol="ErrorCircle" FontSize="22" Foreground="#FFFF8A65" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="ErrorTitle" Text="Bild konnte nicht geladen werden" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                </StackPanel>
+                <TextBlock x:Name="ErrorText" TextWrapping="Wrap" Margin="0,10,0,14" Foreground="{StaticResource TextDimBrush}"/>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Content="Im Standardprogramm öffnen" Click="OnOpenExternal"/>
+                    <Button Content="Im Browser öffnen" Click="OnOpenInBrowser"/>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- Laden -->
+        <Border x:Name="LoadingBadge" IsVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center"
+                Background="#AA000000" CornerRadius="16" Padding="16,8" IsHitTestVisible="False">
+            <TextBlock Text="Lädt …" FontSize="14"/>
+        </Border>
+
+        <!-- Oberer / unterer Bereich: blendet automatisch aus -->
+        <Grid x:Name="ChromeLayer" IsHitTestVisible="True" RowDefinitions="Auto,*,Auto">
+            <Grid.Transitions>
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.25"/>
+                </Transitions>
+            </Grid.Transitions>
+
+            <!-- Info + Menü -->
+            <Grid x:Name="TopBar" Grid.Row="0" Margin="12,10,12,0" VerticalAlignment="Top" ColumnDefinitions="*,Auto">
+                <StackPanel Grid.Column="0" HorizontalAlignment="Left">
+                    <Border Background="{StaticResource GlassBrush}" CornerRadius="12" Padding="14,8"
+                            BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" HorizontalAlignment="Left">
+                        <StackPanel>
+                            <TextBlock x:Name="InfoName" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" MaxWidth="900"/>
+                            <TextBlock x:Name="InfoDetails" FontSize="12" Foreground="{StaticResource TextDimBrush}" Margin="0,2,0,0"
+                                       TextTrimming="CharacterEllipsis" MaxWidth="900"/>
+                        </StackPanel>
+                    </Border>
+                    <Border x:Name="NoteBadge" IsVisible="False" Background="#CC3B2F10" CornerRadius="10" Padding="12,6" Margin="0,6,0,0"
+                            HorizontalAlignment="Left" MaxWidth="720" BorderBrush="#66FFC857" BorderThickness="1">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <ic:SymbolIcon Symbol="Info" FontSize="16" Foreground="#FFFFC857" VerticalAlignment="Top" Margin="0,1,0,0"/>
+                            <TextBlock x:Name="NoteText" TextWrapping="Wrap" FontSize="12" Foreground="#FFFFE8B0" VerticalAlignment="Center"/>
+                            <Button x:Name="BtnPlayAnim" Content="Animation abspielen" IsVisible="False" Click="OnOpenInBrowser"
+                                    Margin="6,-3,0,-3" Padding="10,2" MinWidth="0"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <Border Grid.Column="1" Background="{StaticResource GlassBrush}" CornerRadius="12" Padding="4"
+                        BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" VerticalAlignment="Top">
+                    <StackPanel Orientation="Horizontal">
+                        <Button Classes="icon" ToolTip.Tip="Vollbild (F11)" Click="OnToggleFullscreen">
+                            <ic:SymbolIcon Symbol="FullScreenMaximize" FontSize="18"/>
+                        </Button>
+                        <Button x:Name="BtnMenu" Classes="icon" ToolTip.Tip="Menü" Click="OnMenuClick">
+                            <ic:SymbolIcon Symbol="MoreVertical" FontSize="18"/>
+                        </Button>
+                        <Button x:Name="BtnCloseFs" Classes="icon" ToolTip.Tip="Vollbild beenden (Esc)"
+                                Click="OnCloseFullscreen" IsVisible="False">
+                            <ic:SymbolIcon Symbol="Dismiss" FontSize="18"/>
+                        </Button>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- Navigationsleiste + Filmstreifen -->
+            <StackPanel x:Name="BottomBar" Grid.Row="2" VerticalAlignment="Bottom">
+
+                <Border x:Name="NavBar" HorizontalAlignment="Center" Background="{StaticResource GlassBrush}" CornerRadius="26" Padding="8,6"
+                        BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" Margin="0,0,0,10">
+                    <StackPanel Orientation="Horizontal">
+                        <Button Classes="nav" ToolTip.Tip="Vorheriges Foto (←)" Click="OnPrev">
+                            <ic:SymbolIcon Symbol="ChevronLeft" FontSize="20"/>
+                        </Button>
+                        <Button x:Name="BtnSlideshow" Classes="nav" Margin="8,0" ToolTip.Tip="Diashow (Leertaste / F5)" Click="OnSlideshow">
+                            <ic:SymbolIcon x:Name="IconSlideshow" Symbol="Play" FontSize="20"/>
+                        </Button>
+                        <Button Classes="nav" ToolTip.Tip="Nächstes Foto (→)" Click="OnNext">
+                            <ic:SymbolIcon Symbol="ChevronRight" FontSize="20"/>
+                        </Button>
+
+                        <Border Width="1" Background="{StaticResource BorderBrushSoft}" Margin="12,6"/>
+
+                        <Button Classes="icon" ToolTip.Tip="Gegen den Uhrzeigersinn drehen (Umschalt+R)" Click="OnRotateCcw">
+                            <ic:SymbolIcon Symbol="ArrowRotateCounterclockwise" FontSize="18"/>
+                        </Button>
+                        <Button Classes="icon" ToolTip.Tip="Im Uhrzeigersinn drehen (R)" Click="OnRotateCw">
+                            <ic:SymbolIcon Symbol="ArrowRotateClockwise" FontSize="18"/>
+                        </Button>
+
+                        <Border Width="1" Background="{StaticResource BorderBrushSoft}" Margin="12,6"/>
+
+                        <Button Classes="icon" ToolTip.Tip="Verkleinern (−)" Click="OnZoomOut">
+                            <ic:SymbolIcon Symbol="Subtract" FontSize="18"/>
+                        </Button>
+                        <Slider x:Name="ZoomSlider" Classes="zoom" Width="120" Minimum="0" Maximum="100"
+                                VerticalAlignment="Center" ValueChanged="OnZoomSliderChanged" ToolTip.Tip="Zoom"/>
+                        <Button Classes="icon" ToolTip.Tip="Vergrößern (+)" Click="OnZoomIn">
+                            <ic:SymbolIcon Symbol="Add" FontSize="18"/>
+                        </Button>
+                        <Button x:Name="BtnZoomText" Classes="icon" Width="64" FontSize="12"
+                                Content="100 %" ToolTip.Tip="Einpassen / 100 % (Doppelklick)" Click="OnZoomToggle"/>
+
+                        <StackPanel x:Name="EditorGroup" Orientation="Horizontal" IsVisible="False">
+                            <Border Width="1" Background="{StaticResource BorderBrushSoft}" Margin="12,6"/>
+                            <Button x:Name="BtnEditor" Classes="icon" ToolTip.Tip="Im Editor bearbeiten (Strg+E)"
+                                    Click="OnOpenEditor">
+                                <ic:SymbolIcon Symbol="Edit" FontSize="18"/>
+                            </Button>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border x:Name="FilmstripBar" Background="{StaticResource GlassBrush}" Padding="10,8,10,10"
+                        BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="0,1,0,0">
+                    <ListBox x:Name="Filmstrip" Classes="filmstrip" Background="Transparent" BorderThickness="0" Focusable="False"
+                             ScrollViewer.HorizontalScrollBarVisibility="Hidden" ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                             SelectionChanged="OnFilmstripSelectionChanged">
+                        <ListBox.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <VirtualizingStackPanel Orientation="Horizontal"/>
+                            </ItemsPanelTemplate>
+                        </ListBox.ItemsPanel>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Width="{Binding Size}" Height="{Binding Size}" AttachedToVisualTree="OnThumbAttached"
+                                      ToolTip.Tip="{Binding Name}" Background="Transparent">
+                                    <Border CornerRadius="6" ClipToBounds="True">
+                                        <Image Source="{Binding Thumb}" Stretch="UniformToFill"
+                                               RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                                    </Border>
+                                    <TextBlock Text="{Binding Ext}" FontSize="9" Foreground="#AAFFFFFF"
+                                               HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,4,2"
+                                               IsVisible="{Binding ExtVisible}"/>
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Border>
+            </StackPanel>
+        </Grid>
+
+        <!-- Schwärzen / OCR -->
+        <Border x:Name="RedactPanel" IsVisible="False" HorizontalAlignment="Right" VerticalAlignment="Stretch" Width="340"
+                Margin="0,70,12,150" Background="#F2191B21" CornerRadius="14" Padding="16"
+                BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1">
+            <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
+                <DockPanel Grid.Row="0">
+                    <Button DockPanel.Dock="Right" Classes="icon" Width="30" Height="30" Click="OnCloseRedact">
+                        <ic:SymbolIcon Symbol="Dismiss" FontSize="14"/>
+                    </Button>
+                    <TextBlock Text="Text erkennen &amp; schwärzen" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                </DockPanel>
+
+                <StackPanel Grid.Row="1" Margin="0,12,0,0">
+                    <Button Content="Text erkennen (OCR)" Click="OnRunOcr" HorizontalAlignment="Stretch" IsDefault="True"/>
+                    <TextBlock x:Name="OcrStatus" Foreground="{StaticResource TextDimBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                </StackPanel>
+
+                <StackPanel Grid.Row="2" Margin="0,10,0,0">
+                    <TextBlock Text="Automatisch markieren" Foreground="{StaticResource TextDimBrush}" FontSize="12" Margin="0,0,0,4"/>
+                    <WrapPanel>
+                        <CheckBox x:Name="ChkEmail" Content="E-Mail" IsChecked="True" Margin="0,3,14,3" Click="OnDetectOptionChanged"/>
+                        <CheckBox x:Name="ChkPhone" Content="Telefon" IsChecked="True" Margin="0,3,14,3" Click="OnDetectOptionChanged"/>
+                        <CheckBox x:Name="ChkAddress" Content="Adresse" IsChecked="True" Margin="0,3,14,3" Click="OnDetectOptionChanged"/>
+                        <CheckBox x:Name="ChkIban" Content="IBAN" IsChecked="True" Margin="0,3,14,3" Click="OnDetectOptionChanged"/>
+                        <CheckBox x:Name="ChkUrl" Content="Web-Adressen" IsChecked="False" Margin="0,3,14,3" Click="OnDetectOptionChanged"/>
+                    </WrapPanel>
+                    <TextBlock Text="Eigene Begriffe (Komma-getrennt)" Foreground="{StaticResource TextDimBrush}" FontSize="12" Margin="0,6,0,3"/>
+                    <TextBox x:Name="CustomTerms" TextChanged="OnCustomTermsChanged"/>
+                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,10,0,0">
+                        <Button x:Name="BtnDrawMode" Content="Rechteck zeichnen" Click="OnToggleDrawMode"/>
+                        <Button Content="Alle entfernen" Click="OnClearRedactions"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <ListBox x:Name="RedactList" Grid.Row="3" Margin="0,10,0,0" Background="#22000000" BorderThickness="0"
+                         Foreground="{StaticResource TextBrush}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <DockPanel Margin="2,2" LastChildFill="True">
+                                <Button DockPanel.Dock="Right" Classes="icon" Width="26" Height="26"
+                                        Tag="{Binding}" Click="OnRemoveRedaction" ToolTip.Tip="Entfernen">
+                                    <ic:SymbolIcon Symbol="Delete" FontSize="13"/>
+                                </Button>
+                                <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip.Tip="{Binding Label}"/>
+                            </DockPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+                <StackPanel Grid.Row="4" Margin="0,12,0,0" Spacing="8">
+                    <Button Content="Geschwärzte Kopie speichern …" Click="OnSaveRedacted" HorizontalAlignment="Stretch" Classes="accent"/>
+                    <Button Content="Erkannten Text kopieren" Click="OnCopyOcrText" HorizontalAlignment="Stretch"/>
+                    <TextBlock Text="Beim Speichern werden die Pixel unter den Rechtecken endgültig durch Schwarz ersetzt; die Datei enthält keine Metadaten des Originals."
+                               TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource TextDimBrush}"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Hinweis-Toast -->
+        <Border x:Name="Toast" Opacity="0" IsHitTestVisible="False" HorizontalAlignment="Center" VerticalAlignment="Top"
+                Margin="0,70,0,0" Background="#EE20232B" CornerRadius="18" Padding="18,9"
+                BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1">
+            <Border.Transitions>
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.25"/>
+                </Transitions>
+            </Border.Transitions>
+            <TextBlock x:Name="ToastText" FontSize="13"/>
+        </Border>
+    </Grid>
+</UserControl>

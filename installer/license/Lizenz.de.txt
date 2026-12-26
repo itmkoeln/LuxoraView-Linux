@@ -1,0 +1,129 @@
+﻿ENDBENUTZER-LIZENZVERTRAG FÜR LUXORAVIEW
+========================================
+
+© 2026 Thomas Müller (itm) · Alle Rechte vorbehalten.
+
+Bitte lesen Sie diese Bedingungen vor der Installation. Mit der Auswahl „Ich akzeptiere die
+Vereinbarung“ und der Fortsetzung der Installation erklären Sie sich mit ihnen einverstanden.
+Wenn Sie nicht einverstanden sind, brechen Sie die Installation ab.
+
+
+1. Gegenstand
+
+LuxoraView („die Software“) ist ein Programm zum Ansehen von Bildern unter Windows, mit
+Drucken, Scannen, Texterkennung, Schwärzen, E-Mail-Versand und Hochladen. Zur Software gehören
+das Programm, das Setup, die Explorer-Miniaturen und die Dokumentation. Bilder werden nur
+angesehen und für Aktionen wie Drehen oder Metadaten entfernen bearbeitet, die Sie selbst
+auslösen; die Bildbearbeitung übernimmt ein Programm Ihrer Wahl.
+
+
+2. Nutzungsrecht (Freeware)
+
+2.1 Sie dürfen die Software kostenlos auf beliebig vielen eigenen Geräten installieren und für
+    private und geschäftliche Zwecke nutzen.
+
+2.2 Sie dürfen das unveränderte Setup in unveränderter Form und kostenlos weitergeben, auch
+    an Kollegen und Familie, solange dieser Vertrag und die Lizenzhinweise vollständig
+    dabeibleiben.
+
+2.3 Nicht erlaubt sind ohne vorherige schriftliche Zustimmung des Urhebers:
+    - der Verkauf, die Vermietung oder die Verleihung der Software oder des Setups sowie die
+      Aufnahme in kostenpflichtige Sammlungen,
+    - die Veränderung, Übersetzung oder Bearbeitung der Software,
+    - das Entfernen von Urheberrechtsvermerken, Marken oder Lizenzhinweisen.
+
+2.4 Das Dekompilieren und Disassemblieren ist nur erlaubt, soweit es das Gesetz zwingend
+    gestattet (§§ 69d und 69e Urheberrechtsgesetz).
+
+2.5 Der Quellcode der Software ist nicht Teil dieses Vertrags und wird nicht offengelegt. Alle
+    Rechte an der Software, die Ihnen nicht ausdrücklich eingeräumt werden, bleiben beim
+    Urheber.
+
+
+3. Bestandteile anderer Hersteller
+
+3.1 Die Software enthält Bestandteile anderer Hersteller (z. B. Magick.NET und ImageMagick,
+    LibRaw, SharpVectors, FluentFTP, SSH.NET, BouncyCastle, Microsoft WebView2). Für sie
+    gelten ausschließlich deren eigene Lizenzen; diese gehen den Bedingungen dieses Vertrags
+    vor. Die Liste und die Lizenztexte stehen in der Datei „ThirdPartyNotices.txt“ im
+    Programmordner unter „licenses“ und im Dialog „Über LuxoraView“.
+
+3.2 LibRaw wird als eigene Bibliothek (libraw.dll) mitgeliefert und steht unter der GNU Lesser
+    General Public License 2.1 (alternativ CDDL 1.0). Sie dürfen diese Bibliothek durch eine
+    andere kompatible Fassung ersetzen. Die Lizenztexte liegen auch im Ordner „licenses“.
+
+3.3 Auf Wunsch installiert das Setup Ghostscript (Artifex, GNU Affero General Public
+    License 3.0) über winget. Ghostscript ist nicht Teil der Software und läuft als eigenes
+    Programm unter seiner Lizenz. Das Setup lädt bei Bedarf außerdem die .NET Desktop Runtime
+    und die Microsoft Edge WebView2 Runtime von Microsoft und installiert sie. Für sie gelten
+    die Lizenzbedingungen von Microsoft. Für die Installation über winget gelten zusätzlich die
+    Bedingungen der Paketquelle.
+
+
+4. Netzwerk und Datenschutz
+
+4.1 Die Software sendet keine Daten an den Urheber und enthält keine Nutzungsstatistik.
+
+4.2 Verbindungen entstehen nur, wenn Sie sie selbst auslösen: beim Hochladen von Bildern zu
+    einem von Ihnen eingerichteten Ziel (Ordner, UNC, WebDAV, FTPS, SFTP) und beim Versand
+    über Ihr E-Mail-Programm. Zugangsdaten und Hostschlüssel speichert die Software nur auf
+    Ihrem Gerät. Es gelten die Bedingungen des jeweiligen Ziels.
+
+4.3 Die Texterkennung nutzt die in Windows eingebaute Funktion und arbeitet lokal.
+
+
+5. Ihre Dateien und Ergebnisse
+
+5.1 Die Software zeigt Ihre Bilder an. Aktionen, die Dateien ändern (Drehen, Metadaten
+    entfernen, Schwärzen und Speichern, Löschen), führen Sie selbst aus. Sichern Sie wichtige
+    Originale vorher; die Software bietet für verlustbehaftete Formate vorher eine Rückfrage an.
+
+5.2 Das automatische Schwärzen erkennt Muster wie E-Mail-Adressen, Telefonnummern oder IBAN
+    nicht fehlerfrei. Prüfen Sie jedes geschwärzte Bild, bevor Sie es weitergeben. Dasselbe
+    gilt für die Ergebnisse der Texterkennung.
+
+5.3 Bei einigen Formaten (z. B. RAW, PDF, HEIC) zeigt die Software eine Vorschau oder die
+    erste Seite. Farben und Details können vom Original abweichen.
+
+
+6. Gewährleistung und Haftung
+
+6.1 Die Software wird in dem Zustand überlassen, in dem sie sich bei der Installation
+    befindet. Der Urheber übernimmt keine Gewähr dafür, dass sie fehlerfrei, ununterbrochen
+    oder für einen bestimmten Zweck geeignet ist, soweit dies gesetzlich zulässig ist.
+
+6.2 Der Urheber haftet unbeschränkt bei Vorsatz und grober Fahrlässigkeit, bei der Verletzung
+    von Leben, Körper oder Gesundheit, bei arglistig verschwiegenen Mängeln sowie nach dem
+    Produkthaftungsgesetz.
+
+6.3 Im Übrigen ist die Haftung ausgeschlossen, soweit dies gesetzlich zulässig ist. Das gilt
+    insbesondere für Datenverlust, entgangenen Gewinn und Folgeschäden. Für den Verlust von
+    Daten haftet der Urheber in jedem Fall nur in der Höhe, die bei regelmäßiger
+    Datensicherung entstanden wäre.
+
+
+7. Updates und Beendigung
+
+7.1 Updates unterliegen diesem Vertrag, soweit ihnen keine eigenen Bedingungen beiliegen.
+
+7.2 Das Nutzungsrecht endet automatisch, wenn Sie gegen diesen Vertrag verstoßen. Sie
+    deinstallieren die Software dann und löschen vorhandene Kopien des Setups.
+
+
+8. Schlussbestimmungen
+
+8.1 Es gilt das Recht der Bundesrepublik Deutschland unter Ausschluss des UN-Kaufrechts.
+    Zwingende Verbraucherschutzvorschriften des Staates, in dem Sie als Verbraucher Ihren
+    gewöhnlichen Aufenthalt haben, bleiben unberührt.
+
+8.2 Sind Sie Kaufmann, juristische Person des öffentlichen Rechts oder öffentlich-rechtliches
+    Sondervermögen, ist Gerichtsstand Hamburg.
+
+8.3 Ist eine Bestimmung dieses Vertrags unwirksam, bleiben die übrigen Bestimmungen wirksam.
+
+
+Kontakt
+
+Thomas Müller (itm)
+Webseite: http://luxoraview.de
+E-Mail: support@luxoraview.de

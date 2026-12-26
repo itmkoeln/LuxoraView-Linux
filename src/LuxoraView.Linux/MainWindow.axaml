@@ -1,0 +1,10 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="LuxoraView.MainWindow"
+        Title="LuxoraView"
+        Width="1280" Height="820" MinWidth="640" MinHeight="420"
+        SystemDecorations="Full"
+        Background="{StaticResource BgBrush}"
+        Icon="avares://luxoraview/Assets/luxoraview.ico">
+    <ContentControl x:Name="ViewerHost" Focusable="False"/>
+</Window>

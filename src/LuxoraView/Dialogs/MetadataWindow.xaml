@@ -1,0 +1,59 @@
+<Window x:Class="LuxoraView.Dialogs.MetadataWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Style="{StaticResource DialogWindow}" WindowStartupLocation="CenterOwner" Title="Persönliche Informationen entfernen" Width="720" Height="720" MinWidth="600" MinHeight="560">
+    <Grid Margin="22">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0">
+            <TextBlock x:Name="LblFile" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+            <TextBlock x:Name="LblSummary" Margin="0,6,0,10" TextWrapping="Wrap" Foreground="{StaticResource TextDimBrush}"/>
+        </StackPanel>
+
+        <Border Grid.Row="1" Background="{StaticResource BgBrush}" CornerRadius="8" BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1">
+            <ListBox x:Name="List" Background="Transparent" BorderThickness="0" Foreground="{StaticResource TextBrush}"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <Grid Margin="2,2">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="22"/>
+                                <ColumnDefinition Width="130"/>
+                                <ColumnDefinition Width="170"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{Binding Marker}" Foreground="#FFFF6B5E" FontWeight="Bold"/>
+                            <TextBlock Grid.Column="1" Text="{Binding Group}" Foreground="{StaticResource TextDimBrush}"/>
+                            <TextBlock Grid.Column="2" Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Grid.Column="3" Text="{Binding Value}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Value}"/>
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Border>
+
+        <StackPanel Grid.Row="2" Margin="0,14,0,0">
+            <RadioButton x:Name="RbAll" IsChecked="True" GroupName="mode">
+                <TextBlock TextWrapping="Wrap" Text="Alle Metadaten entfernen (empfohlen) – JPEG und PNG verlustfrei, ohne Neukomprimierung"/>
+            </RadioButton>
+            <RadioButton x:Name="RbPersonal" GroupName="mode">
+                <TextBlock TextWrapping="Wrap" Text="Nur persönliche Angaben entfernen (GPS-Standort, Seriennummern, Besitzer/Autor, Kommentare, IPTC, XMP) – Kamera &amp; Aufnahmedaten bleiben; Bild wird neu kodiert"/>
+            </RadioButton>
+            <CheckBox x:Name="ChkIcc" Content="Farbprofil (ICC) behalten" IsChecked="True" Margin="0,8,0,0"/>
+            <CheckBox x:Name="ChkOri" Content="Ausrichtung behalten (Bild bleibt richtig herum)" IsChecked="True"/>
+            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                <RadioButton x:Name="RbCopy" IsChecked="True" GroupName="target" Content="Als Kopie speichern („…_bereinigt“)" Margin="0,0,20,0"/>
+                <RadioButton x:Name="RbOverwrite" GroupName="target" Content="Original überschreiben"/>
+            </StackPanel>
+            <TextBlock x:Name="LblStatus" Margin="0,10,0,0" TextWrapping="Wrap" Foreground="{StaticResource TextDimBrush}"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+                <Button Content="Schließen" IsCancel="True" Margin="0,0,8,0"/>
+                <Button x:Name="BtnStrip" Content="Entfernen" IsDefault="True" Click="OnStrip"/>
+            </StackPanel>
+        </StackPanel>
+    </Grid>
+</Window>

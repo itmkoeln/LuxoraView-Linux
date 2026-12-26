@@ -1,0 +1,7 @@
+<Window x:Class="LuxoraView.FullscreenWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="LuxoraView" WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        ResizeMode="NoResize" ShowInTaskbar="True" Topmost="True" WindowStartupLocation="Manual"
+        Icon="pack://application:,,,/Assets/luxoraview.ico" UseLayoutRounding="True"
+        TextElement.Foreground="{StaticResource TextBrush}" TextElement.FontFamily="{StaticResource UiFont}"/>

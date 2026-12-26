@@ -1,0 +1,175 @@
+# Flatpak-Manifest für LuxoraView
+#
+# Voraussetzungen (vorab publiziertes Staging-Verzeichnis via ./packaging/build.sh --arch x64):
+#   flatpak-builder --force-clean --repo=packaging/out/flatpak-repo \
+#     packaging/out/flatpak-build packaging/flatpak/io.luxoraview.LuxoraView.yml
+#   flatpak build-bundle packaging/out/flatpak-repo \
+#     packaging/out/packages/luxoraview-1.20.0-x86_64.flatpak io.luxoraview.LuxoraView
+#
+# Hinweis zu SDK-Extensions / Offline-Build:
+#   Dieses Manifest nutzt im Standard die vorab self-contained publizierten Binärdateien
+#   aus `packaging/out/stage-x64` (bzw. Release-Tarball). Für einen Offline-Quellcode-Build
+#   (z. B. Flathub) `sdk-extensions` aktivieren (org.freedesktop.Sdk.Extension.dotnet10,
+#   falls noch nicht verfügbar org.freedesktop.Sdk.Extension.dotnet9 + Anpassung) und
+#   NuGet-Quellen via `flatpak-dotnet-generator.py` in `nuget-sources.json` generieren.
+#
+# Hinweis Thumbnailer:
+#   Flatpak exportiert keine systemweiten `/usr/share/thumbnailers`-Dateien in den Host.
+#   Dateimanager-Miniaturen für PSD/RAW/Affinity/EPS sind daher nur in nativen Paketen
+#   (.deb, .rpm, Arch) nutzbar.
+
+id: io.luxoraview.LuxoraView
+runtime: org.freedesktop.Platform
+runtime-version: '24.08'
+sdk: org.freedesktop.Sdk
+# Für Quellcode-Build aktivieren (falls dotnet10-Extension auf dem Host/Flathub noch nicht existiert,
+# auf org.freedesktop.Sdk.Extension.dotnet9 ausweichen bzw. self-contained vorab bauen):
+# sdk-extensions:
+#   - org.freedesktop.Sdk.Extension.dotnet10
+command: luxoraview
+
+finish-args:
+  # Anzeige & Grafik (Wayland mit X11-Fallback, GPU-Beschleunigung)
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+
+  # Netzwerk für WebDAV-, FTPS- und SFTP-Upload
+  - --share=network
+
+  # Dateisystemzugriff:
+  # Ein Fotoviewer muss den gesamten Ordner des geöffneten Bildes zum Blättern/Vorladen lesen
+  # und bei „Drehung speichern“ oder „Metadaten entfernen“ in dieselbe Datei bzw. denselben
+  # Ordner schreiben können. XDG-Portale gewähren nur Einzeldateizugriff ohne Nachbarbilder.
+  # Für strengere Sandboxen kann statt `--filesystem=home` alternativ `--filesystem=xdg-pictures`
+  # verwendet werden (dann nur noch Bilderordner + Portal).
+  - --filesystem=home
+  # Optional für externe Datenträger/SD-Karten (nur lesend):
+  # - --filesystem=host:ro
+
+  # Dateimanager („Im Dateimanager zeigen“), Schlüsselbund (Upload-Passwörter) und Portale
+  - --talk-name=org.freedesktop.FileManager1
+  - --talk-name=org.freedesktop.secrets
+  - --talk-name=org.freedesktop.portal.Desktop
+
+  # Drucken über CUPS
+  - --socket=cups
+
+  # Optional: Host-Kommandos (`flatpak-spawn --host`) für externe Editoren (GIMP/Affinity)
+  # oder Host-Scanner (SANE). Achtung: Auf Flathub standardmäßig nicht erlaubt – nur für
+  # eigene Bundles/Sideloading aktivieren!
+  # - --talk-name=org.freedesktop.Flatpak
+
+modules:
+  # 1) LibRaw (LGPL-2.1 / CDDL-1.0) – echtes Entwickeln von Kamera-RAW-Dateien
+  - name: libraw
+    buildsystem: autotools
+    config-opts:
+      - --disable-static
+      - --disable-examples
+      - --enable-openmp
+    cleanup:
+      - /include
+      - /lib/pkgconfig
+      - /lib/*.la
+      - /share/doc
+    sources:
+      - type: archive
+        url: https://www.libraw.org/data/LibRaw-0.21.3.tar.gz
+        # SHA256 vor Produktiveinsatz mit `sha256sum LibRaw-0.21.3.tar.gz` prüfen und eintragen
+        sha256: 656783d9c5a2999235a9c7701d5c5048d6847757863751796281c2c52b029463
+
+  # 2) Ghostscript (optional – für EPS, PDF, AI, PS in voller Auflösung innerhalb der Sandbox)
+  - name: ghostscript
+    buildsystem: autotools
+    config-opts:
+      - --with-system-libtiff
+      - --disable-cups
+      - --disable-gtk
+      - --without-x
+    cleanup:
+      - /share/man
+      - /share/doc
+    sources:
+      - type: archive
+        url: https://github.com/ArtifexSoftware/ghostpdl-downloads/releases/download/gs10040/ghostscript-10.04.0.tar.xz
+        sha256: c81122026c5c9442029659132189957354551672472285469602330998672894
+
+  # 3) Leptonica + Tesseract + Sprachdaten (optional – für OCR/Schwärzen innerhalb der Sandbox)
+  - name: leptonica
+    buildsystem: cmake-ninja
+    config-opts:
+      - -DBUILD_PROG=OFF
+      - -DSW_BUILD=OFF
+    cleanup:
+      - /include
+      - /lib/pkgconfig
+      - /lib/cmake
+    sources:
+      - type: archive
+        url: https://github.com/DanBloomberg/leptonica/releases/download/1.85.0/leptonica-1.85.0.tar.gz
+        sha256: c01376bce0379d4ea4bc2ec5d5cbddaa49ab9a3e5884506a29368089f1147323
+
+  - name: tesseract
+    buildsystem: cmake-ninja
+    config-opts:
+      - -DBUILD_TRAINING_TOOLS=OFF
+      - -DGRAPHICS_DISABLED=ON
+      - -DOPENMP_BUILD=ON
+    cleanup:
+      - /include
+      - /lib/pkgconfig
+      - /lib/cmake
+      - /share/man
+    sources:
+      - type: archive
+        url: https://github.com/tesseract-ocr/tesseract/archive/refs/tags/5.5.0.tar.gz
+        sha256: f2fb34ca035b6d087a42875a35a7a5c4155fa9979c6132365b1e5a28ebc3fc11
+
+  - name: tessdata
+    buildsystem: simple
+    build-commands:
+      - install -Dm644 deu.traineddata /app/share/tessdata/deu.traineddata
+      - install -Dm644 eng.traineddata /app/share/tessdata/eng.traineddata
+    sources:
+      - type: file
+        url: https://github.com/tesseract-ocr/tessdata_fast/raw/4.1.0/deu.traineddata
+        sha256: 0000000000000000000000000000000000000000000000000000000000000000
+      - type: file
+        url: https://github.com/tesseract-ocr/tessdata_fast/raw/4.1.0/eng.traineddata
+        sha256: 0000000000000000000000000000000000000000000000000000000000000000
+
+  # 4) LuxoraView (aus dem vorab publizierten FHS-Staging-Verzeichnis)
+  # Alternative für Offline-Quellcode-Build:
+  #   build-options:
+  #     append-path: /usr/lib/sdk/dotnet10/bin
+  #     env:
+  #       DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  #   sources:
+  #     - type: dir
+  #       path: ../..
+  #     - nuget-sources.json   # erzeugt mit flatpak-dotnet-generator.py
+  - name: luxoraview
+    buildsystem: simple
+    build-commands:
+      - mkdir -p /app/lib/luxoraview /app/bin
+      - cp -a usr/lib/luxoraview/. /app/lib/luxoraview/
+      - chmod 755 /app/lib/luxoraview/luxoraview /app/lib/luxoraview/luxoraview-thumbnailer
+      - ln -sf ../lib/luxoraview/luxoraview /app/bin/luxoraview
+      - ln -sf ../lib/luxoraview/luxoraview-thumbnailer /app/bin/luxoraview-thumbnailer
+      - install -Dm644 usr/share/applications/io.luxoraview.LuxoraView.desktop /app/share/applications/io.luxoraview.LuxoraView.desktop
+      - install -Dm644 usr/share/metainfo/io.luxoraview.LuxoraView.metainfo.xml /app/share/metainfo/io.luxoraview.LuxoraView.metainfo.xml
+      - install -Dm644 usr/share/mime/packages/io.luxoraview.LuxoraView.xml /app/share/mime/packages/io.luxoraview.LuxoraView.xml
+      - cp -a usr/share/icons /app/share/
+      - cp -a usr/share/licenses /app/share/
+      - ln -sf ../../share/licenses/luxoraview /app/lib/luxoraview/licenses
+    sources:
+      - type: dir
+        path: ../out/stage-x64
+        only-arches:
+          - x86_64
+      - type: dir
+        path: ../out/stage-arm64
+        only-arches:
+          - aarch64

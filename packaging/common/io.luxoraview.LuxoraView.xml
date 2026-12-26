@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-affinity-photo">
+    <comment>Affinity Photo document</comment>
+    <comment xml:lang="de">Affinity-Photo-Dokument</comment>
+    <comment xml:lang="fr">Document Affinity Photo</comment>
+    <comment xml:lang="es">Documento de Affinity Photo</comment>
+    <comment xml:lang="it">Documento Affinity Photo</comment>
+    <generic-icon name="image-x-generic"/>
+    <glob pattern="*.afphoto"/>
+  </mime-type>
+
+  <mime-type type="application/x-affinity-designer">
+    <comment>Affinity Designer document</comment>
+    <comment xml:lang="de">Affinity-Designer-Dokument</comment>
+    <comment xml:lang="fr">Document Affinity Designer</comment>
+    <comment xml:lang="es">Documento de Affinity Designer</comment>
+    <comment xml:lang="it">Documento Affinity Designer</comment>
+    <generic-icon name="image-x-generic"/>
+    <glob pattern="*.afdesign"/>
+  </mime-type>
+
+  <mime-type type="application/x-affinity-publisher">
+    <comment>Affinity Publisher document</comment>
+    <comment xml:lang="de">Affinity-Publisher-Dokument</comment>
+    <comment xml:lang="fr">Document Affinity Publisher</comment>
+    <comment xml:lang="es">Documento de Affinity Publisher</comment>
+    <comment xml:lang="it">Documento Affinity Publisher</comment>
+    <generic-icon name="image-x-generic"/>
+    <glob pattern="*.afpub"/>
+  </mime-type>
+
+  <mime-type type="application/x-affinity-document">
+    <comment>Affinity document</comment>
+    <comment xml:lang="de">Affinity-Dokument</comment>
+    <comment xml:lang="fr">Document Affinity</comment>
+    <comment xml:lang="es">Documento Affinity</comment>
+    <comment xml:lang="it">Documento Affinity</comment>
+    <generic-icon name="image-x-generic"/>
+    <glob pattern="*.af"/>
+  </mime-type>
+
+  <mime-type type="application/x-affinity-ao">
+    <comment>Affinity AO image</comment>
+    <comment xml:lang="de">Affinity-AO-Bild</comment>
+    <generic-icon name="image-x-generic"/>
+    <glob pattern="*.ao"/>
+  </mime-type>
+
+  <mime-type type="image/x-psb">
+    <comment>Adobe Photoshop Large Document (PSB)</comment>
+    <comment xml:lang="de">Adobe-Photoshop-Großdokument (PSB)</comment>
+    <sub-class-of type="image/vnd.adobe.photoshop"/>
+    <generic-icon name="image-x-generic"/>
+    <glob pattern="*.psb"/>
+  </mime-type>
+</mime-info>

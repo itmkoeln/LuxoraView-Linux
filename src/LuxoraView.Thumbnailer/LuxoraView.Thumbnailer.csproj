@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- freedesktop-Thumbnailer für Dateimanager (Nautilus, Dolphin, Nemo, Thunar …):
+       luxoraview-thumbnailer -s %s %i %o  →  PNG-Miniatur für PSD, RAW, Affinity, EPS -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>luxoraview-thumbnailer</AssemblyName>
+    <RootNamespace>LuxoraView.Thumbnailer</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <RuntimeIdentifiers>linux-x64;linux-arm64</RuntimeIdentifiers>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Magick.NET-Q16-AnyCPU" Version="14.*" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,54 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="LuxoraView.Dialogs.MetadataWindow"
+        WindowStartupLocation="CenterOwner"
+        Title="Persönliche Informationen entfernen"
+        Width="720" Height="720"
+        MinWidth="600" MinHeight="560"
+        Background="#FF1D1F26">
+    <Grid RowDefinitions="Auto,*,Auto" Margin="22">
+        <StackPanel Grid.Row="0">
+            <TextBlock x:Name="LblFile" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+            <TextBlock x:Name="LblSummary" Margin="0,6,0,10" TextWrapping="Wrap" Foreground="#FF9AA0B2"/>
+        </StackPanel>
+
+        <Border Grid.Row="1" Background="#FF14151A" CornerRadius="8" BorderBrush="#33FFFFFF" BorderThickness="1">
+            <ListBox x:Name="List" Background="Transparent" BorderThickness="0"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <Grid ColumnDefinitions="22,130,170,*" Margin="2,2">
+                            <TextBlock Text="{Binding Marker}" Foreground="#FFFF6B5E" FontWeight="Bold"/>
+                            <TextBlock Grid.Column="1" Text="{Binding Group}" Foreground="#FF9AA0B2"/>
+                            <TextBlock Grid.Column="2" Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Grid.Column="3" Text="{Binding Value}" TextTrimming="CharacterEllipsis"
+                                       ToolTip.Tip="{Binding Value}"/>
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Border>
+
+        <StackPanel Grid.Row="2" Margin="0,14,0,0" Spacing="4">
+            <RadioButton x:Name="RbAll" IsChecked="True" GroupName="mode">
+                <TextBlock TextWrapping="Wrap"
+                           Text="Alle Metadaten entfernen (empfohlen) – JPEG und PNG verlustfrei, ohne Neukomprimierung"/>
+            </RadioButton>
+            <RadioButton x:Name="RbPersonal" GroupName="mode">
+                <TextBlock TextWrapping="Wrap"
+                           Text="Nur persönliche Angaben entfernen (GPS-Standort, Seriennummern, Besitzer/Autor, Kommentare, IPTC, XMP) – Kamera &amp; Aufnahmedaten bleiben; Bild wird neu kodiert"/>
+            </RadioButton>
+            <CheckBox x:Name="ChkIcc" Content="Farbprofil (ICC) behalten" IsChecked="True" Margin="0,6,0,0"/>
+            <CheckBox x:Name="ChkOri" Content="Ausrichtung behalten (Bild bleibt richtig herum)" IsChecked="True"/>
+            <StackPanel Orientation="Horizontal" Spacing="20" Margin="0,6,0,0">
+                <RadioButton x:Name="RbCopy" IsChecked="True" GroupName="target" Content="Als Kopie speichern („…_bereinigt“)"/>
+                <RadioButton x:Name="RbOverwrite" GroupName="target" Content="Original überschreiben"/>
+            </StackPanel>
+            <TextBlock x:Name="LblStatus" Margin="0,8,0,0" TextWrapping="Wrap" Foreground="#FF9AA0B2"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,10,0,0">
+                <Button Content="Schließen" IsCancel="True" Click="OnClose"/>
+                <Button x:Name="BtnStrip" Content="Entfernen" IsDefault="True" Classes="accent" Click="OnStrip"/>
+            </StackPanel>
+        </StackPanel>
+    </Grid>
+</Window>

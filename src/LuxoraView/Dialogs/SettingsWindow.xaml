@@ -1,0 +1,86 @@
+<Window x:Class="LuxoraView.Dialogs.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Style="{StaticResource DialogWindow}" WindowStartupLocation="CenterOwner" Title="Einstellungen" Width="560" Height="680" ResizeMode="CanMinimize">
+    <Grid Margin="22">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <TextBlock Text="Anzeige" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                <DockPanel Margin="0,4">
+                    <TextBlock Text="Sprache der Oberfläche" Width="250" VerticalAlignment="Center"/>
+                    <ComboBox x:Name="CmbUiLang" Width="240" HorizontalAlignment="Left"/>
+                </DockPanel>
+                <TextBlock Text="Änderung der Oberflächensprache wirkt nach einem Neustart." Foreground="{StaticResource TextDimBrush}" FontSize="12" Margin="0,0,0,8"/>
+                <DockPanel Margin="0,4">
+                    <TextBlock x:Name="LblOpacity" DockPanel.Dock="Right" Width="48" TextAlignment="Right"/>
+                    <TextBlock Text="Abdunklung im Vollbild (Deckkraft)" Width="250" VerticalAlignment="Center"/>
+                    <Slider x:Name="SldOpacity" Minimum="30" Maximum="100" Style="{StaticResource ZoomSlider}" ValueChanged="OnOpacityChanged"/>
+                </DockPanel>
+                <CheckBox x:Name="ChkWinTrans" Content="Fenstermodus halbtransparent (nach Neustart)"/>
+                <DockPanel Margin="0,4">
+                    <TextBlock x:Name="LblWinOpacity" DockPanel.Dock="Right" Width="48" TextAlignment="Right"/>
+                    <TextBlock Text="Deckkraft im Fenstermodus" Width="250" VerticalAlignment="Center"/>
+                    <Slider x:Name="SldWinOpacity" Minimum="30" Maximum="100" Style="{StaticResource ZoomSlider}" ValueChanged="OnWinOpacityChanged"/>
+                </DockPanel>
+                <CheckBox x:Name="ChkUpscale" Content="Kleine Bilder im Fenster auf Fenstergröße vergrößern"/>
+                <CheckBox x:Name="ChkPrintStyle" Content="Druckdialog im Stil der Windows-Fotoanzeige"/>
+                <CheckBox x:Name="ChkFade" Content="Vorschauleiste und Bedienelemente automatisch ausblenden"/>
+                <DockPanel Margin="0,4">
+                    <TextBlock Text="Ausblenden nach (ms)" Width="250" VerticalAlignment="Center"/>
+                    <TextBox x:Name="TxtFade" Width="90" HorizontalAlignment="Left"/>
+                </DockPanel>
+                <DockPanel Margin="0,4">
+                    <TextBlock x:Name="LblThumb" DockPanel.Dock="Right" Width="48" TextAlignment="Right"/>
+                    <TextBlock Text="Größe der Vorschaubilder" Width="250" VerticalAlignment="Center"/>
+                    <Slider x:Name="SldThumb" Minimum="56" Maximum="140" Style="{StaticResource ZoomSlider}" ValueChanged="OnThumbChanged"/>
+                </DockPanel>
+
+                <TextBlock Text="Diashow" FontSize="16" FontWeight="SemiBold" Margin="0,18,0,8"/>
+                <DockPanel Margin="0,4">
+                    <TextBlock Text="Sekunden pro Bild" Width="250" VerticalAlignment="Center"/>
+                    <TextBox x:Name="TxtSlide" Width="90" HorizontalAlignment="Left"/>
+                </DockPanel>
+                <CheckBox x:Name="ChkLoop" Content="Am Ende von vorn beginnen"/>
+                <CheckBox x:Name="ChkSlideFs" Content="Diashow im Vollbild starten"/>
+
+                <TextBlock Text="Leistung" FontSize="16" FontWeight="SemiBold" Margin="0,18,0,8"/>
+                <CheckBox x:Name="ChkHw" Content="Hardwarebeschleunigung (DirectX/GPU) für die Darstellung"/>
+                <DockPanel Margin="0,4">
+                    <TextBlock Text="Nachbarbilder vorladen" Width="250" VerticalAlignment="Center"/>
+                    <ComboBox x:Name="CmbPreload" Width="240" HorizontalAlignment="Left"/>
+                </DockPanel>
+                <TextBlock Text="Lädt je Seite die nächsten Bilder im Voraus (schnelleres Blättern, mehr Arbeitsspeicher)." Foreground="{StaticResource TextDimBrush}" FontSize="11"/>
+                <CheckBox x:Name="ChkOcl" Content="OpenCL für ImageMagick (WebP/AVIF/HEIC/PSD …) – optional"/>
+                <TextBlock Text="Änderungen an OpenCL wirken ab dem nächsten Programmstart." Foreground="{StaticResource TextDimBrush}" FontSize="11"/>
+
+                <TextBlock Text="Bildbearbeitung (Übergabe)" FontSize="16" FontWeight="SemiBold" Margin="0,18,0,8"/>
+                <DockPanel Margin="0,4">
+                    <Button DockPanel.Dock="Right" Content="…" MinWidth="40" Click="OnBrowseEditor" Margin="6,0,0,0"/>
+                    <TextBox x:Name="TxtEditor"/>
+                </DockPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,4">
+                    <Button Content="Affinity automatisch suchen" Click="OnFindEditor"/>
+                    <TextBlock x:Name="LblEditor" Margin="12,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource TextDimBrush}"/>
+                </StackPanel>
+
+                <TextBlock Text="Texterkennung (OCR)" FontSize="16" FontWeight="SemiBold" Margin="0,18,0,8"/>
+                <DockPanel Margin="0,4">
+                    <TextBlock Text="Sprache" Width="250" VerticalAlignment="Center"/>
+                    <ComboBox x:Name="CmbOcr" Width="300" HorizontalAlignment="Left"/>
+                </DockPanel>
+                <TextBlock x:Name="LblOcrPacks" Foreground="{StaticResource TextDimBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,6"/>
+                <Button Content="Fehlende OCR-Sprachpakete installieren (DE/EN/FR/ES/IT) …" Click="OnInstallOcrPacks" HorizontalAlignment="Left"/>
+            </StackPanel>
+        </ScrollViewer>
+
+        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+            <Button Content="Abbrechen" IsCancel="True" Margin="0,0,8,0"/>
+            <Button Content="OK" IsDefault="True" Click="OnOk"/>
+        </StackPanel>
+    </Grid>
+</Window>
