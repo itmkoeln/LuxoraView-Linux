@@ -1,0 +1,23 @@
+overrides:
+  rpm:
+    depends:
+      - libgomp1
+      - fontconfig
+      - libX11-6
+      - libICE6
+      - libSM6
+      - libXrandr2
+      - libXi6
+      - libXcursor1
+      - libopenssl3
+    recommends:
+      - libraw23
+      - ghostscript
+      - tesseract-ocr
+      - tesseract-ocr-traineddata-german
+      - sane-backends
+      - libsecret-tools
+      - xdg-utils
+    suggests:
+      - tesseract-ocr-traineddata-english
+      - cups-client

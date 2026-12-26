@@ -1,0 +1,27 @@
+overrides:
+  deb:
+    depends:
+      - libraw23 | libraw20
+      - libgomp1
+      - libfontconfig1
+      - libice6
+      - libsm6
+      - libx11-6
+      - libxrandr2
+      - libxi6
+      - libxcursor1
+      - libicu74 | libicu76 | libicu70
+      - libssl3t64 | libssl3
+    recommends:
+      - ghostscript
+      - tesseract-ocr
+      - tesseract-ocr-deu
+      - sane-utils
+      - libsecret-tools
+      - xdg-utils
+    suggests:
+      - tesseract-ocr-eng
+      - tesseract-ocr-fra
+      - tesseract-ocr-spa
+      - tesseract-ocr-ita
+      - cups-client

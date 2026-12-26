@@ -1,7 +1,8 @@
 ﻿<#
 .SYNOPSIS
-    Veröffentlicht LuxoraView (Linux) und den Thumbnailer von Windows aus und erstellt das FHS-Staging-Verzeichnis.
-    Der eigentliche Paketbau (.deb, .rpm, Arch, Flatpak, Snap) erfolgt unter Linux oder in GitHub Actions.
+    Dies ist die Linux-Version von LuxoraView (Avalonia / .NET 10).
+    Veröffentlicht LuxoraView für Linux und den freedesktop-Thumbnailer von Windows aus und erstellt das FHS-Staging-Verzeichnis.
+    Der automatische Paketbau für Debian, Ubuntu, openSUSE, Fedora, Rocky Linux, Arch Linux, Manjaro, Flatpak und Snap erfolgt unter Linux oder in GitHub Actions.
 .EXAMPLE
     .\packaging\build.ps1 -Arch x64
     .\packaging\build.ps1 -Arch all -NoRestore

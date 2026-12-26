@@ -106,7 +106,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y nfpm
 
-      - name: Build, Staging, Tarball & nfpm (.deb, .rpm, .pkg.tar.zst)
+      - name: Build, Staging, Tarball & Distro-Pakete (Debian, Ubuntu, Fedora, Rocky, openSUSE, Arch/Manjaro)
         run: |
           chmod +x packaging/build.sh
           ./packaging/build.sh \
@@ -274,17 +274,20 @@ jobs:
           TAG="${{ needs.prepare.outputs.tag }}"
           VERSION="${{ needs.prepare.outputs.version }}"
           cat <<EOF > release-notes.md
-          # LuxoraView ${VERSION} für Linux
+          # LuxoraView ${VERSION} – Linux-Version
 
-          Schneller, moderner Fotoviewer (Avalonia / .NET 10) inkl. freedesktop-Thumbnailer für PSD/PSB, Kamera-RAW, Affinity und EPS.
+          Dies ist die Linux-Version von **LuxoraView** (Avalonia / .NET 10) – ein schneller, moderner Fotoviewer inkl. freedesktop-Thumbnailer für PSD/PSB, Kamera-RAW, Affinity und EPS.
 
           ## Enthaltene Pakete (\`x64\` & \`arm64\`)
-          - **Debian / Ubuntu:** \`.deb\`
-          - **Fedora / openSUSE / RHEL:** \`.rpm\`
-          - **Arch Linux:** \`.pkg.tar.zst\` (sowie \`packaging/arch/PKGBUILD\`)
-          - **Flatpak:** \`.flatpak\` (inkl. LibRaw, Ghostscript & Tesseract DE/EN)
-          - **Snap:** \`.snap\` (core24, strict)
-          - **Tarball:** \`.tar.gz\`
+          - **Debian:** \`luxoraview-${VERSION}-debian-*.deb\`
+          - **Ubuntu:** \`luxoraview-${VERSION}-ubuntu-*.deb\`
+          - **Fedora:** \`luxoraview-${VERSION}-fedora.*.rpm\`
+          - **Rocky Linux / RHEL:** \`luxoraview-${VERSION}-rocky.*.rpm\`
+          - **openSUSE (Leap / Tumbleweed):** \`luxoraview-${VERSION}-opensuse.*.rpm\`
+          - **Arch Linux & Manjaro:** \`luxoraview-${VERSION}-arch-manjaro-*.pkg.tar.zst\` (sowie \`packaging/arch/PKGBUILD\`)
+          - **Flatpak:** \`luxoraview-${VERSION}-*.flatpak\` (inkl. LibRaw, Ghostscript & Tesseract DE/EN)
+          - **Snap:** \`luxoraview_${VERSION}_*.snap\` (core24, strict)
+          - **Tarball:** \`luxoraview-${VERSION}-linux-*.tar.gz\`
           - **Prüfsummen:** \`SHA256SUMS.txt\`
           EOF
 

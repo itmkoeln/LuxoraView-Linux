@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# LuxoraView – Linux Build- und FHS-Staging-Skript (für Linux und CI)
+# LuxoraView für Linux – Build-, Staging- und Paket-Skript (Debian, Ubuntu, Fedora, Rocky Linux, openSUSE, Arch Linux & Manjaro)
 # Verwendung:
 #   ./packaging/build.sh [--arch x64|arm64|all] [--version 1.20.0] [--r2r] [--no-restore] [--tarball] [--package] [--push-tag]
 set -euo pipefail
@@ -163,18 +163,38 @@ build_arch() {
       exit 1
     fi
     mkdir -p "$OUT_DIR/packages"
-    local nfpm_cfg="$OUT_DIR/nfpm-${arch}.yaml"
-    sed -e "s|\${VERSION}|${VERSION}|g" \
-        -e "s|\${ARCH}|${nfpm_arch}|g" \
-        -e "s|\${STAGE_DIR}|${stage_dir}|g" \
-        "$ROOT_DIR/packaging/nfpm/nfpm.yaml" > "$nfpm_cfg"
-    for fmt in deb rpm archlinux; do
-      echo "  -> Erzeuge $fmt-Paket ($nfpm_arch) mit nfpm ..."
+    local rpm_arch
+    case "$arch" in
+      x64)   rpm_arch="x86_64" ;;
+      arm64) rpm_arch="aarch64" ;;
+    esac
+
+    build_nfpm_distro() {
+      local distro="$1"
+      local fmt="$2"
+      local target_file="$3"
+      local nfpm_cfg="$OUT_DIR/nfpm-${distro}-${arch}.yaml"
+      {
+        sed -e "s|\${VERSION}|${VERSION}|g" \
+            -e "s|\${ARCH}|${nfpm_arch}|g" \
+            -e "s|\${STAGE_DIR}|${stage_dir}|g" \
+            "$ROOT_DIR/packaging/nfpm/nfpm.yaml"
+        echo ""
+        cat "$ROOT_DIR/packaging/nfpm/distro-${distro}.yaml"
+      } > "$nfpm_cfg"
+      echo "  -> Erzeuge ${distro} (${fmt}, ${nfpm_arch}) -> $(basename "$target_file") ..."
       nfpm package \
         --config "$nfpm_cfg" \
         --packager "$fmt" \
-        --target "$OUT_DIR/packages/"
-    done
+        --target "$target_file"
+    }
+
+    build_nfpm_distro debian       deb       "$OUT_DIR/packages/luxoraview-${VERSION}-debian-${nfpm_arch}.deb"
+    build_nfpm_distro ubuntu       deb       "$OUT_DIR/packages/luxoraview-${VERSION}-ubuntu-${nfpm_arch}.deb"
+    build_nfpm_distro fedora       rpm       "$OUT_DIR/packages/luxoraview-${VERSION}-fedora.${rpm_arch}.rpm"
+    build_nfpm_distro rocky        rpm       "$OUT_DIR/packages/luxoraview-${VERSION}-rocky.${rpm_arch}.rpm"
+    build_nfpm_distro opensuse     rpm       "$OUT_DIR/packages/luxoraview-${VERSION}-opensuse.${rpm_arch}.rpm"
+    build_nfpm_distro arch-manjaro archlinux "$OUT_DIR/packages/luxoraview-${VERSION}-arch-manjaro-${rpm_arch}.pkg.tar.zst"
   fi
 }
 

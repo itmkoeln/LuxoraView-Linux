@@ -1,0 +1,22 @@
+overrides:
+  rpm:
+    depends:
+      - libgomp
+      - fontconfig
+      - libX11
+      - libICE
+      - libSM
+      - libXrandr
+      - libXi
+      - libXcursor
+      - libicu
+      - openssl-libs
+    recommends:
+      - LibRaw
+      - ghostscript
+      - xdg-utils
+      - libsecret
+    suggests:
+      - tesseract
+      - sane-backends
+      - cups-client
