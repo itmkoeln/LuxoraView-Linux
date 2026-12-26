@@ -77,8 +77,7 @@ modules:
     sources:
       - type: archive
         url: https://www.libraw.org/data/LibRaw-0.21.3.tar.gz
-        # SHA256 vor Produktiveinsatz mit `sha256sum LibRaw-0.21.3.tar.gz` prüfen und eintragen
-        sha256: 656783d9c5a2999235a9c7701d5c5048d6847757863751796281c2c52b029463
+        sha256: dba34b7fc1143503942fa32ad9db43e94f714e62a4a856e91617f8f3e1e0aa5c
 
   # 2) Ghostscript (optional – für EPS, PDF, AI, PS in voller Auflösung innerhalb der Sandbox)
   - name: ghostscript
@@ -94,7 +93,7 @@ modules:
     sources:
       - type: archive
         url: https://github.com/ArtifexSoftware/ghostpdl-downloads/releases/download/gs10040/ghostscript-10.04.0.tar.xz
-        sha256: c81122026c5c9442029659132189957354551672472285469602330998672894
+        sha256: 527eef0b6cd04ecf1c8d7a11796c69a52d34ffe36afca86a400729a2fc01c887
 
   # 3) Leptonica + Tesseract + Sprachdaten (optional – für OCR/Schwärzen innerhalb der Sandbox)
   - name: leptonica
@@ -109,7 +108,7 @@ modules:
     sources:
       - type: archive
         url: https://github.com/DanBloomberg/leptonica/releases/download/1.85.0/leptonica-1.85.0.tar.gz
-        sha256: c01376bce0379d4ea4bc2ec5d5cbddaa49ab9a3e5884506a29368089f1147323
+        sha256: 3745ae3bf271a6801a2292eead83ac926e3a9bc1bf622e9cd4dd0f3786e17205
 
   - name: tesseract
     buildsystem: cmake-ninja
@@ -135,10 +134,10 @@ modules:
     sources:
       - type: file
         url: https://github.com/tesseract-ocr/tessdata_fast/raw/4.1.0/deu.traineddata
-        sha256: 0000000000000000000000000000000000000000000000000000000000000000
+        sha256: 19d219bbb6672c869d20a9636c6816a81eb9a71796cb93ebe0cb1530e2cdb22d
       - type: file
         url: https://github.com/tesseract-ocr/tessdata_fast/raw/4.1.0/eng.traineddata
-        sha256: 0000000000000000000000000000000000000000000000000000000000000000
+        sha256: 7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2
 
   # 4) LuxoraView (aus dem vorab publizierten FHS-Staging-Verzeichnis)
   # Alternative für Offline-Quellcode-Build:

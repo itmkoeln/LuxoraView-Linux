@@ -22,40 +22,22 @@ description: |
   LibRaw – inklusive freedesktop-Thumbnailer für Dateimanager.
 
 contents:
-  # Anwendung & Thumbnailer (gemeinsame .NET-10-Laufzeit unter /usr/lib/luxoraview)
-  - src: "${STAGE_DIR}/usr/lib/luxoraview/**"
+  # Anwendung & Thumbnailer (gemeinsame .NET-10-Laufzeit unter /usr/lib/luxoraview,
+  # inkl. 0755-Binaries und Symlink licenses -> ../../share/licenses/luxoraview aus build.sh)
+  - src: "${STAGE_DIR}/usr/lib/luxoraview"
     dst: /usr/lib/luxoraview
     type: tree
     file_info:
       owner: root
       group: root
 
-  # Ausführbare Rechte für Hauptprogramm und Thumbnailer explizit sichern
-  - src: "${STAGE_DIR}/usr/lib/luxoraview/luxoraview"
-    dst: /usr/lib/luxoraview/luxoraview
-    file_info:
-      mode: 0755
-      owner: root
-      group: root
-
-  - src: "${STAGE_DIR}/usr/lib/luxoraview/luxoraview-thumbnailer"
-    dst: /usr/lib/luxoraview/luxoraview-thumbnailer
-    file_info:
-      mode: 0755
-      owner: root
-      group: root
-
-  # Symlinks in /usr/bin und Lizenzordner neben der App
+  # Symlinks in /usr/bin
   - src: /usr/lib/luxoraview/luxoraview
     dst: /usr/bin/luxoraview
     type: symlink
 
   - src: /usr/lib/luxoraview/luxoraview-thumbnailer
     dst: /usr/bin/luxoraview-thumbnailer
-    type: symlink
-
-  - src: /usr/share/licenses/luxoraview
-    dst: /usr/lib/luxoraview/licenses
     type: symlink
 
   # Desktop-Integration, AppStream, Thumbnailer, MIME, Icons, Lizenzen
@@ -79,11 +61,11 @@ contents:
     file_info:
       mode: 0644
 
-  - src: "${STAGE_DIR}/usr/share/icons/hicolor/**"
+  - src: "${STAGE_DIR}/usr/share/icons/hicolor"
     dst: /usr/share/icons/hicolor
     type: tree
 
-  - src: "${STAGE_DIR}/usr/share/licenses/luxoraview/**"
+  - src: "${STAGE_DIR}/usr/share/licenses/luxoraview"
     dst: /usr/share/licenses/luxoraview
     type: tree
 

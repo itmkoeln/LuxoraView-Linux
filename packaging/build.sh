@@ -159,13 +159,17 @@ build_arch() {
       exit 1
     fi
     mkdir -p "$OUT_DIR/packages"
+    local nfpm_cfg="$OUT_DIR/nfpm-${arch}.yaml"
+    sed -e "s|\${VERSION}|${VERSION}|g" \
+        -e "s|\${ARCH}|${nfpm_arch}|g" \
+        -e "s|\${STAGE_DIR}|${stage_dir}|g" \
+        "$ROOT_DIR/packaging/nfpm/nfpm.yaml" > "$nfpm_cfg"
     for fmt in deb rpm archlinux; do
       echo "  -> Erzeuge $fmt-Paket ($nfpm_arch) mit nfpm ..."
-      VERSION="$VERSION" ARCH="$nfpm_arch" STAGE_DIR="$stage_dir" \
-        nfpm package \
-          --config "$ROOT_DIR/packaging/nfpm/nfpm.yaml" \
-          --packager "$fmt" \
-          --target "$OUT_DIR/packages/"
+      nfpm package \
+        --config "$nfpm_cfg" \
+        --packager "$fmt" \
+        --target "$OUT_DIR/packages/"
     done
   fi
 }
