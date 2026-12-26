@@ -98,6 +98,7 @@ modules:
   # 3) Leptonica + Tesseract + Sprachdaten (optional – für OCR/Schwärzen innerhalb der Sandbox)
   - name: leptonica
     buildsystem: cmake-ninja
+    builddir: true
     config-opts:
       - -DBUILD_PROG=OFF
       - -DSW_BUILD=OFF
@@ -112,10 +113,12 @@ modules:
 
   - name: tesseract
     buildsystem: cmake-ninja
+    builddir: true
     config-opts:
       - -DBUILD_TRAINING_TOOLS=OFF
       - -DGRAPHICS_DISABLED=ON
       - -DOPENMP_BUILD=ON
+      - -DSW_BUILD=OFF
     cleanup:
       - /include
       - /lib/pkgconfig
